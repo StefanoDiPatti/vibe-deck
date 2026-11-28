@@ -86,6 +86,10 @@ At the top right you see the PC network (Wi-Fi name and signal, or Ethernet), do
 
 **Burn-in protection** (gear menu → *Protezione burn-in*, off by default, remembered on each device): for OLED screens that show the same page for hours, the top bar, the page and the bottom bar move together by one or two pixels every minute (a slow 1.5 s slide, along 8 positions) and the position goes back to normal when you switch it off. The interval is `burnShiftSec` in the `tablet` section of `config/services.json` (5-600, default 60). It does not touch the page rotation of a phone held in portrait. Code: `burnApply` in `public/js/app.js`.
 
+**Sounds** (gear menu → *SUONI*, on by default, remembered on each device): a small click at every tap (not while a button repeats) and a light two-note alert when Claude asks for a permission. Pick one of five click sounds (*Click*, *Tick*, *Pop*, *Tasto*, *Morbido*: tap one to hear it) or switch all sounds off with *Suoni*. The sounds are synthesised in the browser (`public/js/sound.js`): no audio files, a Web Audio buffer where available and a small pool of `<audio>` elements on very old browsers. Old Android browsers only play sound after a first touch.
+
+**Jump to CLAUDE** (gear menu → *SALTO A CLAUDE*: Mai, 5 s, 8 s, 15 s, 30 s; default 8 s; per device): when Claude asks for a permission, the permission window shows *Vado a CLAUDE tra N s* with **RESTA** (cancel) and **VAI** (go now). At zero the tablet opens the CLAUDE page by itself (the permission stays there to answer). Nothing happens if the CLAUDE page is not in the bottom bar or you are already on it. The rule-based `goto` (Rules card) is separate and immediate.
+
 Buttons with an orange bar at the bottom (e.g. LOCK) must be **held** for about 1 second.
 Volume and undo buttons repeat while you hold them.
 
