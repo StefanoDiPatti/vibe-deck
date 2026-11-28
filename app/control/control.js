@@ -514,6 +514,7 @@
     const key = JSON.stringify(ed) + '|' + JSON.stringify(info.customPages || []) + '|' + hmTarget + '|' + hmSnap() + '|' + hmSaved + '|' + $('hm-icons').hidden;
     if (key === hmKey) return;
     hmKey = key;
+    if (window.HomePreview && hm.tiles.length) window.HomePreview.update({ target: hmTarget, hm: hm });
     const L = ed.limits;
     const changed = hmSnap() !== hmSaved;
     const mine = !hmIsMain() && hmTarget !== 'new';
