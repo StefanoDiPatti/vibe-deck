@@ -55,7 +55,7 @@ To see the messages in a window: `start.bat --console`.
 
 ### The address for the tablet
 
-You find it in the icon menu (Windows) or in the server window (Linux / `--console`):
+You find it in the icon menu (Windows and Linux) or in the server window (`--console`):
 
 ```text
   Apri sul tablet:  http://192.168.1.50:8787   (Ethernet)
@@ -641,7 +641,9 @@ The first command adds the desktop icon and the app menu entry, the second (opti
 - **Double-click** the icon: starts the deck if it is off and opens the control panel.
 - **Right-click**: start without opening the panel, restart, stop, open the log (`data/dock.log`).
 - It also works with a deck started from a terminal: stop closes that one too.
-- From a terminal: `scripts/linux/vibe-deck.sh status|start|stop|restart|panel|log`; `uninstall` removes the icon, menu entry and autostart. `DOCK_DATA_DIR` and `DOCK_PORT` change the data folder and port (for testing).
+- From a terminal: `scripts/linux/vibe-deck.sh status|start|stop|restart|panel|tray|log`; `uninstall` removes the icon, menu entry and autostart. `DOCK_DATA_DIR` and `DOCK_PORT` change the data folder and port (for testing).
+
+**Tray icon (Linux).** Whenever the deck is started from the desktop icon, `start` or `panel`, an icon of four squares (blue = running, grey = stopped) appears in the system tray, with the same menu as on Windows: control panel (also a click on the icon), open the deck on this PC, address and code for the tablet (copied to the clipboard and shown in a dialog), open the log, open the folder, restart, quit (stops the deck and removes the icon). Starting it again just opens the panel. It talks to the desktop through the StatusNotifierItem protocol, so it works on KDE Plasma, XFCE, Cinnamon, LXQt and GNOME with the AppIndicator extension; it needs no extra package (a small D-Bus client is included in `scripts/linux/tray/`). Without a tray on the desktop the deck keeps running in the background as before. `DOCK_NO_TRAY=1` turns the icon off.
 
 If you move the project folder, run `install` again: the icon points to the current path.
 

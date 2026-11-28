@@ -2,61 +2,13 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const icons = require('./icon-art');
 
 const OUT = path.join(__dirname, '..', 'public');
-const BG = [11, 15, 20];
-const BLUE = [61, 139, 253];
-const CYAN = [65, 209, 255];
-const SS = 4;
-
-class Shape {
-  constructor(x, y, w, h, r, color) {
-    this.x = x; this.y = y; this.w = w; this.h = h; this.r = r; this.color = color;
-  }
-  covers(px, py) {
-    const cx = Math.min(Math.max(px, this.x + this.r), this.x + this.w - this.r);
-    const cy = Math.min(Math.max(py, this.y + this.r), this.y + this.h - this.r);
-    if (px < this.x || py < this.y || px > this.x + this.w || py > this.y + this.h) return false;
-    const dx = px - cx, dy = py - cy;
-    return dx * dx + dy * dy <= this.r * this.r;
-  }
-}
-
-function layout(size, rounded) {
-  const shapes = [];
-  if (rounded) shapes.push(new Shape(0, 0, size, size, size * 0.22, BG));
-  const margin = size * 0.2, gap = size * 0.07;
-  const cell = (size - margin * 2 - gap) / 2, r = cell * 0.22;
-  const colors = [BLUE, BLUE, BLUE, CYAN];
-  for (let i = 0; i < 4; i++) {
-    shapes.push(new Shape(margin + (i % 2) * (cell + gap), margin + Math.floor(i / 2) * (cell + gap), cell, cell, r, colors[i]));
-  }
-  return shapes;
-}
-
-function render(size, rounded) {
-  const shapes = layout(size, rounded);
+function render(size) {
+  const rgba = icons.pixels(size, { background: true });
   const raw = Buffer.alloc((size * 4 + 1) * size);
-  for (let y = 0; y < size; y++) {
-    raw[y * (size * 4 + 1)] = 0;
-    for (let x = 0; x < size; x++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < SS; sy++) {
-        for (let sx = 0; sx < SS; sx++) {
-          const px = x + (sx + 0.5) / SS, py = y + (sy + 0.5) / SS;
-          let hit = null;
-          for (let i = shapes.length - 1; i >= 0 && !hit; i--) if (shapes[i].covers(px, py)) hit = shapes[i].color;
-          if (hit) { r += hit[0]; g += hit[1]; b += hit[2]; a++; }
-        }
-      }
-      const o = y * (size * 4 + 1) + 1 + x * 4;
-      const n = SS * SS;
-      raw[o] = a ? Math.round(r / a) : 0;
-      raw[o + 1] = a ? Math.round(g / a) : 0;
-      raw[o + 2] = a ? Math.round(b / a) : 0;
-      raw[o + 3] = Math.round(255 * a / n);
-    }
-  }
+  for (let y = 0; y < size; y++) rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
   return png(size, raw);
 }
 
@@ -95,9 +47,9 @@ function ico(image, size) {
 function main() {
   const dir = path.join(OUT, 'icons');
   fs.mkdirSync(dir, { recursive: true });
-  const files = { 'icon-192.png': render(192, true), 'icon-512.png': render(512, true), 'apple-touch-icon.png': render(180, true), 'icon-96.png': render(96, true) };
+  const files = { 'icon-192.png': render(192), 'icon-512.png': render(512), 'apple-touch-icon.png': render(180), 'icon-96.png': render(96) };
   Object.keys(files).forEach(function (name) { fs.writeFileSync(path.join(dir, name), files[name]); });
-  fs.writeFileSync(path.join(OUT, 'favicon.ico'), ico(render(48, true), 48));
+  fs.writeFileSync(path.join(OUT, 'favicon.ico'), ico(render(48), 48));
   console.log('Icone scritte in ' + dir);
 }
 
