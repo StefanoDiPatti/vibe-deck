@@ -130,12 +130,55 @@
     }
   }
 
+  class MarketTheme {
+    constructor(catalog, refresh) { this.catalog = catalog; this.refresh = refresh; }
+
+    async ask(id) {
+      const dlg = window.Installed && window.Installed.dialog;
+      if (!dlg) return;
+      dlg.open({ title: 'Market dei temi', html: '<p class="hint">Carico "' + esc(id) + '" dal market…</p>' });
+      let e;
+      try { e = await api('GET', '/api/control/market/themes/entry?id=' + encodeURIComponent(id)); } catch (err) {
+        dlg.open({ title: 'Non trovato', html: '<p class="hint err">' + esc(err.message) + '</p>' });
+        return;
+      }
+      const sw = (e.sw || []).map((c) => '<i style="background:' + esc(c) + '"></i>').join('');
+      const traits = [];
+      traits.push('Stile: ' + esc(e.style || 'classic'));
+      traits.push('Font: ' + (e.font ? esc(e.font) : 'quello del tablet'));
+      traits.push('Sfumatura: ' + (e.gradient ? 'sì' : 'no'));
+      traits.push('Sfondo: ' + (e.background ? 'immagine' : 'nessuno'));
+      let ok = 'Installa', note = '', blocked = false;
+      if (e.state === 'installed') { blocked = true; note = '<p class="hint">Già installato: niente da fare.</p>'; }
+      else if (e.state === 'taken') { blocked = true; note = '<p class="hint err">Hai già un tuo tema con questo nome: eliminalo o rinominalo prima.</p>'; }
+      else if (e.state === 'update') { ok = 'Aggiorna a ' + e.version; note = '<p class="hint">Hai la ' + esc(e.installedVersion) + '.</p>'; }
+      dlg.open({
+        title: 'Installare questo tema?',
+        html: '<div class="cd-top"><div><b>' + esc(e.name || e.id) + '</b><div class="hint small">' + (e.author ? 'di ' + esc(e.author) + ' · ' : '') + 'v' + esc(e.version) + '</div></div></div>' +
+          '<p>' + esc(e.description || '') + '</p><div class="th-offer-sw">' + sw + '</div><ul class="th-offer-list">' + traits.map((x) => '<li>' + x + '</li>').join('') + '</ul>' + note +
+          '<p class="hint small">Solo colori, font e immagini, controllati con l\'impronta del market: niente codice. Poi lo metti sul tablet dalla lista dei temi.</p>',
+        ok: blocked ? '' : ok,
+        onOk: blocked ? null : async () => {
+          const r = await api('POST', '/api/control/market/themes/install', { id: id });
+          this.refresh(r);
+          toast('Tema installato: ' + (r.name || id) + '. Per averlo sul tablet premi "Mostra sul tablet"', 'ok');
+        }
+      });
+    }
+
+    route() {
+      const m = /^#theme=([a-z0-9-]+)$/.exec(location.hash);
+      if (m) this.ask(m[1]);
+    }
+  }
+
   async function start() {
     if (!$('themes-card')) return;
     const catalog = new Catalog();
     const list = new ThemeList(catalog);
     const refresh = (r) => { catalog.adopt(r); list.render(); };
     const dialog = new OfferDialog(catalog, refresh);
+    const marketTheme = new MarketTheme(catalog, refresh);
     const bridge = new SiteBridge(catalog, list, { offer: (o, src) => dialog.open(o, src) });
     $('themes-card').addEventListener('click', async (e) => {
       const tab = e.target.closest('[data-tablet]');
@@ -162,7 +205,9 @@
     });
     try { await catalog.load(); list.render(); } catch (e) { $('th-list').innerHTML = '<p class="hint err">' + esc(e.message) + '</p>'; }
     if (location.hash === '#theme-inbox') bridge.announce();
-    window.ThemesList = { catalog: catalog, list: list, bridge: bridge, dialog: dialog };
+    marketTheme.route();
+    window.addEventListener('hashchange', () => marketTheme.route());
+    window.ThemesList = { catalog: catalog, list: list, bridge: bridge, dialog: dialog, market: marketTheme };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

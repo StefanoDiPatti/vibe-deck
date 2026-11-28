@@ -123,3 +123,7 @@ button.badge:hover { color: var(--text); background: rgba(61, 139, 253, .18); }
   .nav nav a { white-space: nowrap; font-size: 14px; }
   .hero { padding-top: 28px; }
 }
+
+.card.theme { position: relative; }
+.theme-sw { display: flex; height: 44px; margin: -2px 0 12px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.theme-sw i { flex: 1; display: block; }

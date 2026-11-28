@@ -178,6 +178,17 @@ class ThemeService {
     return id;
   }
 
+  writeOwn(id, input, entries) {
+    const pal = palette.clean(input.palette);
+    if (!pal) throw bad('Palette non valida: servono ' + palette.IDS.length + ' colori #rrggbb');
+    const name = String(input.name || '').trim().slice(0, NAME_MAX);
+    if (!name) throw bad('Dai un nome al tema');
+    if (!registry.has(input.style)) throw bad('Stile sconosciuto: ' + input.style);
+    if (!ID_RE.test(id)) throw bad('Id del tema non valido');
+    const extras = this.extras.prepare(id, input);
+    entries[id] = Object.assign({ name: name, style: input.style, palette: pal }, this.pickExtras(extras));
+  }
+
   save(input) {
     input = input || {};
     const pal = palette.clean(input.palette);
@@ -192,12 +203,16 @@ class ThemeService {
     } else {
       const name = String(input.name || '').trim().slice(0, NAME_MAX);
       if (!name) throw bad('Dai un nome al tema');
-      if (!registry.has(input.style)) throw bad('Stile sconosciuto: ' + input.style);
       if (!id || !entries[id]) id = this.newId(name);
-      if (!ID_RE.test(id)) throw bad('Id del tema non valido');
-      const extras = this.extras.prepare(id, input);
-      entries[id] = Object.assign({ name: name, style: input.style, palette: pal }, this.pickExtras(extras));
+      this.writeOwn(id, input, entries);
     }
+    this.store.write(entries);
+    return { id: id, theme: this.resolve(id) };
+  }
+
+  install(id, input) {
+    const entries = Object.assign({}, this.store.entries());
+    this.writeOwn(String(id || ''), input || {}, entries);
     this.store.write(entries);
     return { id: id, theme: this.resolve(id) };
   }

@@ -311,6 +311,13 @@ app.get('/api/control/themes', controlOnly, route(function () { return Object.as
 app.post('/api/control/themes/save', controlOnly, route(function (req) { const r = themes.save(req.body); return Object.assign(r, themes.forControl()); }));
 app.post('/api/control/themes/reset', controlOnly, route(function (req) { const r = themes.reset(String((req.body || {}).id || '')); return Object.assign(r, themes.forControl()); }));
 app.post('/api/control/themes/tablet', controlOnly, route(function (req) { themes.setTablet((req.body || {}).ids); return themes.forControl(); }));
+market.attachThemes(themes);
+app.get('/api/control/market/themes', controlOnly, route(function (req) { return market.listThemes(req.query.refresh === '1'); }));
+app.get('/api/control/market/themes/entry', controlOnly, route(function (req) { return market.themeEntry(String(req.query.id || '')); }));
+app.post('/api/control/market/themes/install', controlOnly, route(async function (req) {
+  const r = await market.installTheme(String((req.body || {}).id || ''));
+  return Object.assign(r, themes.forControl());
+}));
 app.get('/api/control/themes/get', controlOnly, route(function (req) { return themes.full(String(req.query.id || '')); }));
 app.get('/api/control/widgets', controlOnly, route(function () { return widgetStore.list(); }));
 app.post('/api/control/widgets', controlOnly, route(function (req) {
