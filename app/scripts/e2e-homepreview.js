@@ -32,6 +32,9 @@ async function main() {
     report.check('l\'anteprima non copre i pulsanti sotto (si vede ma non si tocca)', await cdp.eval('(function(){var f=document.getElementById("hm-live-frame"),b=document.getElementById("hm-live-box");var cs=getComputedStyle(f);return cs.pointerEvents==="none"&&cs.position==="absolute"&&getComputedStyle(b).overflow==="hidden"&&b.getBoundingClientRect().height<700;})()'));
     report.check('è scalata nel riquadro, senza scorrimento orizzontale', await cdp.eval('(function(){var b=document.getElementById("hm-live-box").getBoundingClientRect();return b.width>300&&b.height>150&&document.documentElement.scrollWidth<=window.innerWidth+1;})()'));
 
+    const awake = await inFrame(cdp, 'var P=w.D&&w.D.power;if(!P)return "nessun D";var pin=P.pinned();P.configure({idleAfterSec:1});var t=new Date().getTime();while(new Date().getTime()-t<1200){}P.sleep();return pin+":"+P.state()+":"+w.location.search;');
+    report.check('l\'anteprima non va mai in riposo (non è un tablet vero)', /^true:active:/.test(awake), awake);
+
     const before = await boardCount();
     await hand.click('#hm-board .hm-w .hm-x');
     const afterRemove = await waitFor(async function () { const n = await inFrame(cdp, tilesInFrame); return n === before - 1 ? n : false; }, 8000, 'tolto').catch(function () { return -1; });

@@ -207,9 +207,10 @@ var D = (function () {
     return html;
   }
 
-  var power = { lastInput: new Date().getTime(), idleAfter: 60000, asleep: false, listeners: [] };
+  var power = { lastInput: new Date().getTime(), idleAfter: 60000, asleep: false, pinned: /[?&]preview=/.test(window.location.search || ''), listeners: [] };
   function isHidden() { return !!(document.hidden || document.webkitHidden); }
   function powerState() {
+    if (power.pinned) return 'active';
     if (power.asleep) return 'asleep';
     return new Date().getTime() - power.lastInput > power.idleAfter ? 'idle' : 'active';
   }
@@ -251,7 +252,8 @@ var D = (function () {
     state: powerState,
     isHidden: isHidden,
     configure: function (o) { if (o && o.idleAfterSec > 0) power.idleAfter = o.idleAfterSec * 1000; },
-    sleep: function () { power.asleep = true; },
+    pinned: function () { return power.pinned; },
+    sleep: function () { if (!power.pinned) power.asleep = true; },
     wake: function () { power.asleep = false; power.lastInput = new Date().getTime(); notifyWake(); },
     onWake: function (fn) { power.listeners.push(fn); },
     lastInput: function () { return power.lastInput; }
