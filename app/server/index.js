@@ -410,7 +410,8 @@ function tabletPower() {
     idleAfterSec: num(t.idleAfterSec, 10, 3600, 60),
     pollSec: num(t.pollSec, 1, 30, 3),
     idlePollSec: num(t.idlePollSec, 2, 300, 15),
-    sleepAfterMin: num(t.sleepAfterMin, 0, 240, 10)
+    sleepAfterMin: num(t.sleepAfterMin, 0, 240, 10),
+    burnShiftSec: num(t.burnShiftSec, 5, 600, 60)
   };
 }
 app.get('/api/config', route(function () {

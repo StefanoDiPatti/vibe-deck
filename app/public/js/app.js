@@ -476,6 +476,28 @@
     }, 6000);
   }
 
+  var burn = { step: 0, timer: null };
+  var BURN_STEPS = [[0, 0], [2, 1], [-2, 2], [1, -2], [-1, -1], [2, -2], [-2, 0], [0, 2]];
+  function burnApply() {
+    var s = D.store.get('burnin', false) ? BURN_STEPS[burn.step % BURN_STEPS.length] : BURN_STEPS[0];
+    var t = 'translate(' + s[0] + 'px,' + s[1] + 'px)';
+    var ids = ['topbar', 'stage', 'tabs'];
+    for (var i = 0; i < ids.length; i++) {
+      var n = D.$(ids[i]);
+      if (!n) continue;
+      n.style.webkitTransform = t;
+      n.style.transform = t;
+    }
+  }
+  function burnStart() {
+    clearInterval(burn.timer);
+    var sec = (app.cfg && app.cfg.power && app.cfg.power.burnShiftSec) || 60;
+    burn.timer = setInterval(function () {
+      if (!D.store.get('burnin', false)) return;
+      burn.step++;
+      burnApply();
+    }, sec * 1000);
+  }
   var smart = { playing: false, want: '' };
   var SMART_IDLE_MS = 15000, SMART_HOME_MS = 120000;
   function smartTick(s) {
@@ -556,6 +578,7 @@
       app.cfg = cfg;
       injectDraft();
       D.power.configure(cfg.power);
+      burnStart();
       app.version = cfg.version;
       document.title = cfg.dock.title;
       syncTheme();
@@ -801,6 +824,8 @@
       '<div class="set-desc">Niente schermata con l\'ora per il risparmio energetico.</div>' +
       '<div class="theme-opt set-awake set-smart' + (D.store.get('smart', false) ? ' on' : '') + '" data-smart="1">' + 'Smart Stack' + '<span class="set-tog"><i></i></span></div>' +
       '<div class="set-desc">Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.</div>' +
+      '<div class="theme-opt set-awake set-burn' + (D.store.get('burnin', false) ? ' on' : '') + '" data-burn="1">' + 'Protezione burn-in' + '<span class="set-tog"><i></i></span></div>' +
+      '<div class="set-desc">Sposta lo schermo di un paio di pixel ogni minuto, per non lasciare segni sui display OLED.</div>' +
       '<div class="theme-opt set-full" data-full="1">' + Icons.html('fullscreen') + 'Schermo intero</div>';
     setMenu.innerHTML = html + '</div></div>';
     document.body.appendChild(setMenu);
@@ -815,6 +840,15 @@
       scrollable: true,
       onTap: function (t) {
         if (D.closestAttr(t, 'data-full', setMenu)) { closeSettings(); fullScreen(); return; }
+        var bn = D.closestAttr(t, 'data-burn', setMenu);
+        if (bn) {
+          var bnOn = !D.store.get('burnin', false);
+          D.store.set('burnin', bnOn);
+          burn.step = bnOn ? 1 : 0;
+          burnApply();
+          if (bnOn) D.addClass(bn, 'on'); else D.removeClass(bn, 'on');
+          return;
+        }
         var sm = D.closestAttr(t, 'data-smart', setMenu);
         if (sm) {
           var smOn = !D.store.get('smart', false);

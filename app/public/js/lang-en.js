@@ -48,7 +48,8 @@
     'Classico': 'Classic', 'Neo-brutalista': 'Neo-brutalist', 'Lingua': 'Language',
     'Impostazioni': 'Settings', 'Aggiorna': 'Refresh', 'Sempre attivo': 'Always on',
     'Niente schermata con l\'ora per il risparmio energetico.': 'No power-saving clock screen.',
-    'Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.': 'Switches to the right page by itself: MUSIC when a song starts, HOME after a while without touching.'
+    'Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.': 'Switches to the right page by itself: MUSIC when a song starts, HOME after a while without touching.',
+    'Sposta lo schermo di un paio di pixel ogni minuto, per non lasciare segni sui display OLED.': 'Moves the screen by a couple of pixels every minute, so OLED displays do not keep marks.'
   });
 
   I18n.add({
