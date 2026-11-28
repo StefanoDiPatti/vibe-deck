@@ -55,13 +55,13 @@ var I18n = (function () {
       if (v && /[A-Za-zÀ-ú]/.test(v)) { var x = t(v); if (x !== v) n.nodeValue = x; }
       return;
     }
-    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'TEXTAREA') return;
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
     if (typeof n.className === 'string' && (' ' + n.className + ' ').indexOf(' notr ') >= 0) return;
     for (var a = 0; a < ATTRS.length; a++) {
       var val = n.getAttribute && n.getAttribute(ATTRS[a]);
       if (val) { var y = t(val); if (y !== val) n.setAttribute(ATTRS[a], y); }
     }
-    if (n.tagName === 'INPUT') return;
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') return;
     for (var c = n.firstChild; c; c = c.nextSibling) node(c);
   }
   function translate(root) { if (lang === 'en' && root) node(root); }
@@ -74,10 +74,10 @@ var I18n = (function () {
       new MO(function (list) {
         for (var i = 0; i < list.length; i++) {
           var m = list[i];
-          if (m.type === 'characterData') node(m.target);
+          if (m.type === 'characterData' || m.type === 'attributes') node(m.target);
           else for (var j = 0; j < m.addedNodes.length; j++) node(m.addedNodes[j]);
         }
-      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     } else {
       setInterval(function () { translate(document.body); }, 2000);
     }

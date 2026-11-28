@@ -251,6 +251,13 @@ async function runDevice(cdp, dev) {
   const gapSend = compose.rot ? cs.t - ci.b : cs.l - ci.r;
   const gapMic = compose.rot ? ci.t - cm.b : ci.l - cm.r;
   check('CLAUDE: il campo "Scrivi o detta" arriva fino a Invio', gapSend >= 0 && gapSend <= 14 && gapMic >= 0 && gapMic <= 14 && Math.min(ci.w, ci.h) >= 40, 'spazio campo-Invio ' + Math.round(gapSend) + ' px, microfono-campo ' + Math.round(gapMic) + ' px, campo ' + Math.round(ci.w) + 'x' + Math.round(ci.h));
+  await cdp.eval('localStorage.setItem("dock:lang",JSON.stringify("en"));location.reload();true');
+  await waitFor(function () { return cdp.eval('!!document.querySelector(".cl-input")'); }, 20000, 'pagina CLAUDE in inglese');
+  await sleep(600);
+  check('CLAUDE in inglese: il segnaposto del campo è tradotto', (await cdp.eval('document.querySelector(".cl-input").placeholder')) === 'Write or dictate to Claude…', await cdp.eval('document.querySelector(".cl-input").placeholder'));
+  await cdp.eval('localStorage.setItem("dock:lang",JSON.stringify("it"));location.reload();true');
+  await waitFor(function () { return cdp.eval('!!document.querySelector(".cl-input")'); }, 20000, 'pagina CLAUDE di nuovo in italiano');
+  await sleep(400);
   const shotClaude = await cdp.send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(OUT, dev.name + '-claude.png'), Buffer.from(shotClaude.data, 'base64'));
   await cdp.eval('D.store.set("page","main");true');
