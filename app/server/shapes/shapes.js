@@ -85,6 +85,13 @@ const SHAPE_INFO = {
       { name: 'max', label: 'Righe al massimo', type: 'number', min: 1, max: 50, default: 20 }, { name: 'empty', label: 'Testo se vuota', type: 'text' }],
     actions: [{ name: 'tap', label: 'Al tocco di una riga ({{item.campo}})' }]
   },
+  canvas: {
+    label: 'Tela libera',
+    description: 'Testi, numeri, icone e barre messi dove vuoi dentro il widget: si trascinano e si ridimensionano sulla griglia',
+    show: [LABEL, { name: 'cols', label: 'Colonne della tela', type: 'number', min: 2, max: 12, default: 6 }, { name: 'lines', label: 'Righe della tela', type: 'number', min: 2, max: 8, default: 4 },
+      { name: 'pieces', label: 'Pezzi', type: 'canvas', required: true }],
+    actions: [{ name: 'tap', label: 'Al tocco' }]
+  },
   slider: {
     label: 'Cursore',
     description: 'Un valore da trascinare (es. volume): il PC riceve il numero scelto',
@@ -288,6 +295,66 @@ class ButtonsShape extends Shape {
   }
 }
 
+const CANVAS = { minCols: 2, maxCols: 12, minRows: 2, maxRows: 8, defCols: 6, defRows: 4, maxPieces: 24 };
+const PIECE_KINDS = { text: 'text', value: 'value', icon: 'icon', bar: 'bar' };
+const PIECE_SIZES = ['s', 'm', 'l'];
+const PIECE_ALIGN = ['left', 'center', 'right'];
+
+function whole(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
+
+class CanvasShape extends Shape {
+  constructor() { super('canvas'); }
+
+  grid(show) {
+    const c = typeof show.cols === 'number' ? show.cols : CANVAS.defCols;
+    const r = typeof show.lines === 'number' ? show.lines : CANVAS.defRows;
+    return { cols: Math.max(CANVAS.minCols, Math.min(CANVAS.maxCols, Math.round(c))), rows: Math.max(CANVAS.minRows, Math.min(CANVAS.maxRows, Math.round(r))) };
+  }
+
+  check(def) {
+    const show = def.show || {};
+    const problems = [];
+    ['cols', 'lines'].forEach(function (k) {
+      const lim = k === 'cols' ? [CANVAS.minCols, CANVAS.maxCols] : [CANVAS.minRows, CANVAS.maxRows];
+      if (show[k] !== undefined && !(whole(show[k]) && show[k] >= lim[0] && show[k] <= lim[1])) problems.push('"show.' + k + '" deve essere un numero intero tra ' + lim[0] + ' e ' + lim[1]);
+    });
+    if (!Array.isArray(show.pieces) || !show.pieces.length) return problems.concat(['"show.pieces" deve elencare almeno un pezzo: { "kind", "x", "y", "w", "h", ... }']);
+    if (show.pieces.length > CANVAS.maxPieces) problems.push('al massimo ' + CANVAS.maxPieces + ' pezzi nella tela');
+    const g = this.grid(show);
+    show.pieces.forEach(function (p, i) {
+      const where = 'pezzo ' + (i + 1);
+      if (!isObject(p) || !PIECE_KINDS[p.kind]) { problems.push(where + ': "kind" deve essere uno tra ' + Object.keys(PIECE_KINDS).join(', ')); return; }
+      if (![p.x, p.y, p.w, p.h].every(whole) || p.x < 0 || p.y < 0 || p.w < 1 || p.h < 1) { problems.push(where + ': "x", "y", "w" e "h" devono essere numeri interi (w e h almeno 1)'); return; }
+      if (p.x + p.w > g.cols || p.y + p.h > g.rows) problems.push(where + ': esce dalla tela di ' + g.cols + '×' + g.rows);
+      if (typeof p[PIECE_KINDS[p.kind]] !== 'string' || !p[PIECE_KINDS[p.kind]]) problems.push(where + ': "' + PIECE_KINDS[p.kind] + '" mancante');
+      if (p.size !== undefined && PIECE_SIZES.indexOf(p.size) < 0) problems.push(where + ': "size" deve essere s, m o l');
+      if (p.align !== undefined && PIECE_ALIGN.indexOf(p.align) < 0) problems.push(where + ': "align" deve essere left, center o right');
+    });
+    return problems;
+  }
+
+  fields(def, v, show) {
+    const g = this.grid(show);
+    return {
+      cols: g.cols,
+      rows: g.rows,
+      title: v.text(show.label !== undefined ? show.label : def.name),
+      pieces: (show.pieces || []).filter(function (p) { return isObject(p) && PIECE_KINDS[p.kind]; }).slice(0, CANVAS.maxPieces).map(function (p) {
+        const out = { kind: p.kind, x: p.x, y: p.y, w: p.w, h: p.h, size: p.size || 'm', align: p.align || (p.kind === 'icon' ? 'center' : 'left') };
+        if (p.kind === 'text') out.text = v.text(p.text);
+        else if (p.kind === 'value') { out.value = v.text(p.value); out.unit = v.text(p.unit); }
+        else if (p.kind === 'icon') out.glyph = v.text(p.icon);
+        else {
+          const bar = percent(v.number(p.bar));
+          out.bar = bar;
+          out.level = level(bar, p.warn, p.hot);
+        }
+        return out;
+      })
+    };
+  }
+}
+
 function normalize(s) {
   return String(s || '').toLowerCase()
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -339,7 +406,7 @@ class VoiceShape extends Shape {
   }
 }
 
-[new ValueShape(), new BarsShape(), new StatusShape(), new TextShape(), new ButtonsShape(), new VoiceShape(), new ListShape(), new SliderShape()]
+[new ValueShape(), new BarsShape(), new StatusShape(), new TextShape(), new ButtonsShape(), new VoiceShape(), new ListShape(), new SliderShape(), new CanvasShape()]
   .forEach(function (s) { shapes.register(s.name, s); });
 
-module.exports = { shapes: shapes, Shape: Shape, level: level, normalize: normalize };
+module.exports = { shapes: shapes, Shape: Shape, CANVAS: CANVAS, level: level, normalize: normalize };
