@@ -294,6 +294,10 @@ app.get('/api/control/market', controlOnly, route(function (req) { return market
 app.get('/api/control/market/entry', controlOnly, route(function (req) { return market.entry(String(req.query.id || '')); }));
 app.post('/api/control/market/install', controlOnly, route(function (req) { return market.installAny(String((req.body || {}).id || '')); }));
 app.post('/api/control/market/remove', controlOnly, route(function (req) { return market.remove((req.body || {}).id); }));
+const installer = require('./plugin-installer').installer;
+app.post('/api/control/plugins/inspect', controlOnly, route(function (req) { return installer.inspect((req.body || {}).source); }));
+app.post('/api/control/plugins/install', controlOnly, route(function (req) { return installer.commit((req.body || {}).token); }));
+app.post('/api/control/plugins/cancel', controlOnly, route(function (req) { return installer.cancel((req.body || {}).token); }));
 const widgetStore = require('./shapes/store').store;
 app.get('/api/control/themes', controlOnly, route(function () { return themes.forControl(); }));
 app.post('/api/control/themes/css', controlOnly, route(function (req) { const b = req.body || {}; return { css: themes.draftCss(b.style, b.palette) }; }));

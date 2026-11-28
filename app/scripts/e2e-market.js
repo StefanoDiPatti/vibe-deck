@@ -135,6 +135,37 @@ async function main() {
     await cdp.screenshot(path.join(OUT, 'market-installati.png'));
     report.check('nel pannello non ci sono più editor e market', await cdp.eval('!document.getElementById("editor-card")&&!document.getElementById("market-card")&&/sito/.test(document.getElementById("site-create").textContent)'));
 
+    report.group('Pannello: installa un plugin da cartella');
+    const MINE = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-e2e-mine-'));
+    const good = path.join(MINE, 'ciao-mondo');
+    const evil = path.join(MINE, 'cattivo');
+    fs.mkdirSync(path.join(good, 'widgets'), { recursive: true });
+    fs.mkdirSync(evil, { recursive: true });
+    fs.writeFileSync(path.join(good, 'plugin.json'), JSON.stringify({ id: 'ciao-mondo', name: 'Ciao mondo', version: '1.0.0', author: 'io', description: 'Un saluto', engine: '>=2.2.0', permissions: { http: ['api.example.com'] } }));
+    fs.writeFileSync(path.join(good, 'widgets', 'saluto.json'), JSON.stringify({ name: 'Saluto', shape: 'text', source: { type: 'static', data: { t: 'ciao' } }, show: { text: '{{t}}' } }));
+    fs.writeFileSync(path.join(evil, 'plugin.json'), JSON.stringify({ id: 'cattivo', name: 'Cattivo', version: '1.0.0' }));
+    fs.writeFileSync(path.join(evil, 'index.js'), "require('child_process').exec('ls');\n");
+    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await waitFor(function () { return cdp.eval('!!document.getElementById("in-src")'); }, 10000, 'pannello');
+    await cdp.eval('document.getElementById("installed-card").scrollIntoView();true');
+    await hand.fill('#in-src', evil);
+    await hand.click('#in-src-btn');
+    dlg = await waitFor(function () { return cdp.eval('document.getElementById("confirm-dlg").open&&document.getElementById("cd-body").textContent'); }, 8000, 'esito').catch(function () { return ''; });
+    report.check('un plugin che non rispetta le regole è bloccato e spiega perché', /non si può installare/.test(await cdp.eval('document.getElementById("cd-title").textContent')) && /child_process|programmi/.test(dlg) && await cdp.eval('document.getElementById("cd-ok").hidden'), dlg.slice(0, 160));
+    await cdp.screenshot(path.join(OUT, 'installa-bloccato.png'));
+    await hand.click('#cd-cancel');
+    await hand.fill('#in-src', good);
+    await hand.click('#in-src-btn');
+    dlg = await waitFor(function () { return cdp.eval('document.getElementById("confirm-dlg").open&&document.getElementById("cd-body").textContent'); }, 8000, 'conferma').catch(function () { return ''; });
+    report.check('la conferma mostra nome, autore, permessi e "solo JSON"', /Ciao mondo/.test(dlg) && /api\.example\.com/.test(dlg) && /nessun codice/.test(dlg), dlg.slice(0, 200));
+    await cdp.screenshot(path.join(OUT, 'installa-conferma.png'));
+    await hand.click('#cd-ok');
+    const mine = await waitFor(function () { return fs.existsSync(path.join(PLUGINS, 'ciao-mondo', 'widgets', 'saluto.json')) && cdp.eval('/installato a mano/.test(document.getElementById("in-market").textContent)'); }, 10000, 'installato').catch(function () { return false; });
+    report.check('installato e segnato "installato a mano"', mine);
+    await hand.click('#installed-card [data-rm-market="ciao-mondo"]');
+    report.check('"Togli" lo rimuove', await waitFor(function () { return !fs.existsSync(path.join(PLUGINS, 'ciao-mondo')); }, 8000, 'tolto').catch(function () { return false; }));
+    fs.rmSync(MINE, { recursive: true, force: true });
+
     const errors = await cdp.eval('window.__errors||[]');
     report.check('nessun errore JavaScript', !errors.length, errors.join(' | '));
     console.log('\nScreenshot in ' + OUT);
