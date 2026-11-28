@@ -2,7 +2,6 @@
 const fs = require('fs');
 const build = require('../../scripts/build-themes');
 const palette = require('./palette');
-const presets = require('./presets');
 const { ThemeEngine } = require('./engine');
 const { ThemeExtras, AssetStore, Magic } = require('./extras');
 const { registry, CLASSIC } = require('./styles');
@@ -136,8 +135,6 @@ class ThemeService {
     return {
       themes: this.all().map(function (t) { return self.summary(t); }),
       styles: registry.all().map(function (s) { return s.info(); }),
-      presets: presets.all(),
-      tokens: palette.TOKENS,
       tablet: this.tabletIds(),
       defaultId: DEFAULT_ID,
       maxTablet: MAX_TABLET
@@ -203,24 +200,6 @@ class ThemeService {
     }
     this.store.write(entries);
     return { id: id, theme: this.resolve(id) };
-  }
-
-  draftCss(style, pal) {
-    const p = palette.clean(pal);
-    if (!p) throw bad('Palette non valida: servono ' + palette.IDS.length + ' colori #rrggbb');
-    if (!registry.has(style)) throw bad('Stile sconosciuto: ' + style);
-    return this.css.generate({ style: style, palette: p }, {});
-  }
-
-  exportTheme(id) {
-    const t = this.resolve(id);
-    if (!t) throw bad('Tema sconosciuto: ' + id);
-    return { vibeDeckTheme: 1, name: t.name, style: t.style, palette: t.palette };
-  }
-
-  importTheme(obj) {
-    if (!obj || obj.vibeDeckTheme !== 1) throw bad('Non è un tema di Vibe Deck (manca "vibeDeckTheme": 1)');
-    return this.save({ name: obj.name, style: obj.style, palette: obj.palette });
   }
 
   reset(id) {
