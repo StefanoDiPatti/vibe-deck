@@ -253,7 +253,7 @@ var Widgets = (function () {
     }
     function paintStatus() {
       var playing = cur && cur.status === 'playing';
-      playBtn.innerHTML = Icons.html(playing ? 'pause' : 'play') || (playing ? '||' : '>');
+      setHtml(playBtn, Icons.html(playing ? 'pause' : 'play') || (playing ? '||' : '>'));
       setText(src, cur ? String(cur.appName || '').toUpperCase() : '');
       var vol = cur && typeof cur.volume === 'number' ? Math.round(cur.volume * 100) : null;
       setText(volLabel, vol === null ? '' : (cur.muted ? 'MUTO' : 'VOL ' + vol + '%'));
