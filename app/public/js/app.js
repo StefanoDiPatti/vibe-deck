@@ -400,19 +400,48 @@
   } });
 
   var permQueue = [];
+  var jump = { timer: null, left: 0, permId: '' };
+  function jumpSec() { var n = D.store.get('jumpSec', 8); return n > 0 ? n : 0; }
+  function stopJump() {
+    clearInterval(jump.timer);
+    jump.timer = null;
+    D.addClass(D.$('perm-jump'), 'hidden');
+  }
+  function paintJump() { D.setText(D.$('perm-jump-txt'), 'Vado a CLAUDE tra ' + jump.left + ' s'); }
+  function goClaude() {
+    stopJump();
+    if (findPage('claude') && (!app.page || app.page.id !== 'claude')) showPage('claude');
+  }
+  function startJump(p) {
+    stopJump();
+    jump.permId = p.id;
+    var sec = jumpSec();
+    if (!sec || !findPage('claude') || (app.page && app.page.id === 'claude')) return;
+    jump.left = sec;
+    paintJump();
+    D.removeClass(D.$('perm-jump'), 'hidden');
+    jump.timer = setInterval(function () {
+      jump.left--;
+      if (jump.left <= 0) goClaude(); else paintJump();
+    }, 1000);
+  }
+  D.bindTap(D.$('perm-stay'), { onTap: stopJump });
+  D.bindTap(D.$('perm-go'), { onTap: goClaude });
   function showPerm() {
     var box = D.$('perm');
-    if (!permQueue.length) { D.addClass(box, 'hidden'); return; }
+    if (!permQueue.length) { D.addClass(box, 'hidden'); stopJump(); jump.permId = ''; return; }
     var p = permQueue[0];
+    if (jump.permId !== p.id) startJump(p);
     D.setText(box.querySelector('.perm-tool'), p.title || p.tool || '');
     D.setText(box.querySelector('.perm-body'), p.summary || '(nessun dettaglio)');
     D.setText(box.querySelector('.perm-more'), permQueue.length > 1 ? (permQueue.length - 1) + ' in coda' : '');
     D.removeClass(box, 'hidden');
   }
-  function addPerm(p) {
+  function addPerm(p, fresh) {
     for (var i = 0; i < permQueue.length; i++) if (permQueue[i].id === p.id) return;
     permQueue.push(p);
     D.power.wake();
+    if (fresh) Sound.notify();
     showPerm();
   }
   function answerPerm(decision) {
@@ -436,7 +465,7 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e.type === 'permission') {
-        addPerm({ id: e.permId, tool: e.tool, title: e.title, summary: e.summary });
+        addPerm({ id: e.permId, tool: e.tool, title: e.title, summary: e.summary }, true);
       } else if (e.type === 'notify') {
         var text = e.title && e.message ? e.title + ': ' + e.message : (e.title || e.message);
         app.toast(text, e.kind || 'info', 6000);
@@ -801,6 +830,19 @@
   setBtn.innerHTML = Icons.html('settings');
   setBtn.setAttribute('title', 'Impostazioni');
   var setMenu = null;
+  function jumpChips() {
+    var opts = [[0, 'Mai'], [5, '5 s'], [8, '8 s'], [15, '15 s'], [30, '30 s']], html = '<div class="set-chips">', cur = jumpSec();
+    for (var i = 0; i < opts.length; i++) html += '<span class="set-chip' + (opts[i][0] === cur ? ' on' : '') + '" data-jump="' + opts[i][0] + '">' + opts[i][1] + '</span>';
+    return html + '</div>';
+  }
+  function soundChips() {
+    var html = '<div class="set-chips">', cur = Sound.current();
+    for (var i = 0; i < Sound.sets.length; i++) {
+      var q = Sound.sets[i];
+      html += '<span class="set-chip' + (q.id === cur ? ' on' : '') + '" data-sset="' + q.id + '">' + q.name + '</span>';
+    }
+    return html + '</div>';
+  }
   function closeSettings() { if (setMenu) { setMenu.parentNode.removeChild(setMenu); setMenu = null; } }
   function openSettings() {
     closeSettings();
@@ -826,7 +868,12 @@
       '<div class="set-desc">Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.</div>' +
       '<div class="theme-opt set-awake set-burn' + (D.store.get('burnin', false) ? ' on' : '') + '" data-burn="1">' + 'Protezione burn-in' + '<span class="set-tog"><i></i></span></div>' +
       '<div class="set-desc">Sposta lo schermo di un paio di pixel ogni minuto, per non lasciare segni sui display OLED.</div>' +
-      '<div class="theme-opt set-full" data-full="1">' + Icons.html('fullscreen') + 'Schermo intero</div>';
+      '<div class="theme-opt set-full" data-full="1">' + Icons.html('fullscreen') + 'Schermo intero</div>' +
+      '<div class="theme-h set-h2">SUONI</div>' +
+      '<div class="theme-opt set-awake set-snd' + (Sound.enabled() ? ' on' : '') + '" data-sound="1">' + 'Suoni' + '<span class="set-tog"><i></i></span></div>' +
+      '<div class="set-desc">Un piccolo click a ogni tocco e un avviso leggero quando Claude chiede un permesso.</div>' + soundChips() +
+      '<div class="theme-h set-h2">SALTO A CLAUDE</div>' +
+      '<div class="set-desc">Quando Claude chiede un permesso, dopo qualche secondo il tablet apre da solo la pagina CLAUDE (tocca RESTA per fermarlo).</div>' + jumpChips();
     setMenu.innerHTML = html + '</div></div>';
     document.body.appendChild(setMenu);
     var lst = setMenu.querySelector('.set-themes');
@@ -838,8 +885,36 @@
     if (lst) lst.style.maxHeight = Math.max(120, Math.min(344, viewport().h - setMenu.firstChild.offsetTop - lst.offsetTop - 24)) + 'px';
     D.bindTap(setMenu, {
       scrollable: true,
+      quiet: true,
       onTap: function (t) {
+        if (!D.closestAttr(t, 'data-sset', setMenu)) Sound.click();
         if (D.closestAttr(t, 'data-full', setMenu)) { closeSettings(); fullScreen(); return; }
+        var sn = D.closestAttr(t, 'data-sound', setMenu);
+        if (sn) {
+          var snOn = !Sound.enabled();
+          Sound.setEnabled(snOn);
+          if (snOn) { D.addClass(sn, 'on'); Sound.click(); } else D.removeClass(sn, 'on');
+          return;
+        }
+        var jp = D.closestAttr(t, 'data-jump', setMenu);
+        if (jp) {
+          D.store.set('jumpSec', parseInt(jp.getAttribute('data-jump'), 10));
+          var jc = setMenu.querySelectorAll('[data-jump]');
+          for (var ji = 0; ji < jc.length; ji++) {
+            if (jc[ji] === jp) D.addClass(jc[ji], 'on'); else D.removeClass(jc[ji], 'on');
+          }
+          return;
+        }
+        var ss = D.closestAttr(t, 'data-sset', setMenu);
+        if (ss) {
+          Sound.setCurrent(ss.getAttribute('data-sset'));
+          var chips = setMenu.querySelectorAll('[data-sset]');
+          for (var ci = 0; ci < chips.length; ci++) {
+            if (chips[ci] === ss) D.addClass(chips[ci], 'on'); else D.removeClass(chips[ci], 'on');
+          }
+          Sound.preview(ss.getAttribute('data-sset'));
+          return;
+        }
         var bn = D.closestAttr(t, 'data-burn', setMenu);
         if (bn) {
           var bnOn = !D.store.get('burnin', false);
