@@ -154,15 +154,17 @@ The screensaver clock changes with the theme too: thin (Classic), rounded (Mater
 
 The choice stays on that tablet. Buttons with `"color"` change with the theme: in Neon the color goes on the icon, in Neo-brutalist it becomes pastel.
 
-### Your colors (control panel → Tablet themes)
+### Your themes (control panel → Tablet themes)
 
-Every theme is a **style** (shapes, corners, fonts: the four above) plus a **palette** of 10 colors: background, tiles, buttons, borders, text, secondary text, accent, OK, warning, error. In the control panel, card **Tablet themes**:
+Every theme is a **style** (shapes, corners: the four above), a **palette** of 10 colors (background, tiles, buttons, borders, text, secondary text, accent, OK, warning, error) and, if you want, a **font**, a **gradient** and a **background image** with an opacity. Themes are **made on the site** (see below); the control panel, card **Tablet themes**, is where you keep them:
 
-- pick a theme and change its colors: a **preset** (the four originals plus Nordic, Dracula, Forest, Sunset, Solarized, Paper), each in a **Dark** and a **Light** version (the switch next to *Preset*: on a preset you picked it swaps to the other version), or **one color at a time** with the RGB picker or the hex code;
-- **New theme** makes a theme of your own: name, style and palette (for example the Neo-brutalist shapes with the Dracula colors);
-- the preview on the right is the real tablet, with live data; a note warns when text and background have too little contrast;
-- **Save**, then **Show on the tablet**: the tablet gear menu lists the **default** theme (Classic) plus up to **3 themes** you send from here (the × removes one). A tablet already using a theme updates by itself. **Original colors** / **Delete theme** undo it;
-- **Export** / **Import** save and load a theme as a `.json` file (`{ "vibeDeckTheme": 1, "name", "style", "palette" }`), ready to share.
+- the list shows the four originals and your themes, with their colors and what they use (font, gradient, background);
+- **Show on the tablet** puts a theme in the tablet gear menu: the **default** theme (Classic) is always there, plus up to **3 themes** you choose (*Remove from the tablet* takes one away). A tablet already using a theme updates by itself;
+- **Edit** opens the editor on the site with that theme already loaded (also for the four originals: your changes are kept as your version of it, and *Restore the originals* undoes them); *Save to my deck* there asks you to confirm in the panel;
+- **Delete** removes a theme of yours, with its files;
+- two links: **Create a theme** (the editor on the site) and **Browse the theme market**.
+
+There is no import or export of files: the editor, the market and the confirmation in the panel are the way in.
 
 The **control panel** uses the same themes: the picker at the top lists the four styles and your themes, and a theme with your colors restyles the panel too.
 
