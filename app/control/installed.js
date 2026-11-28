@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const SITE = 'https://stefanodipatti.github.io/vibe-deck/';
 
-  const SHAPES = { value: 'Numero grande', bars: 'Barre', status: 'Acceso / spento', text: 'Testo', buttons: 'Pulsanti', voice: 'Comandi vocali', list: 'Lista', slider: 'Cursore' };
+  const SHAPES = { value: 'Numero grande', bars: 'Barre', status: 'Acceso / spento', text: 'Testo', buttons: 'Pulsanti', voice: 'Comandi vocali', list: 'Lista', slider: 'Cursore', canvas: 'Tela libera' };
   const SOURCES = { pc: 'dati del PC', static: 'dati scritti nel widget', http: 'internet', file: 'un file del PC', command: 'un comando del PC' };
 
   let data = null;

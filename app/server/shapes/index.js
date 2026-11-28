@@ -8,7 +8,7 @@ const { sources, resolve, SourceCache } = require('./sources');
 const FILE_RE = /^[a-z0-9][a-z0-9_-]*$/;
 const PLATFORMS = ['windows', 'linux'];
 const MAX_VOICE_TEXT = 500;
-const ICONS = { value: 'cpu', bars: 'cpu', status: 'target', text: 'info', buttons: 'apps', voice: 'mic', list: 'layout', slider: 'volup' };
+const ICONS = { value: 'cpu', bars: 'cpu', status: 'target', text: 'info', buttons: 'apps', voice: 'mic', list: 'layout', slider: 'volup', canvas: 'layout' };
 const cache = new SourceCache();
 const runner = { execute: function (action) { return require('../actions').execute(action); } };
 

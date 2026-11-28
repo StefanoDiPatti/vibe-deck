@@ -74,7 +74,8 @@
     buttons: { show: { label: '' }, buttons: [{ label: 'UNO', action: { type: 'media', command: 'play_pause' } }], source: { type: 'static', data: {} } },
     voice: { show: { label: '' }, voice: { commands: [{ say: ['pausa'], action: { type: 'media', command: 'play_pause' } }] }, source: { type: 'static', data: {} } },
     list: { show: { label: '', items: '', item: { title: '' } }, size: { w: 3, h: 2 } },
-    slider: { show: { label: '', value: '', min: 0, max: 100, step: 1 }, set: { type: '' } }
+    slider: { show: { label: '', value: '', min: 0, max: 100, step: 1 }, set: { type: '' } },
+    canvas: { show: { label: '', cols: 6, lines: 4, pieces: [{ kind: 'text', x: 0, y: 0, w: 4, h: 1, text: '', size: 'l' }, { kind: 'value', x: 0, y: 1, w: 3, h: 2, value: '', unit: '' }] }, size: { w: 3, h: 2 } }
   };
 
   class EditorState {
@@ -239,6 +240,209 @@
     return box;
   }
 
+
+  const PIECE_SIZE = { name: 'size', label: 'Size', type: 'select', options: [{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }], default: 'm' };
+  const PIECE_ALIGN = { name: 'align', label: 'Align', type: 'select', options: [{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }] };
+  const PIECES = {
+    text: { label: 'Text', w: 3, h: 1, main: 'text', fields: [{ name: 'text', label: 'Text', type: 'template', required: true }, PIECE_SIZE, PIECE_ALIGN] },
+    value: { label: 'Number', w: 2, h: 2, main: 'value', fields: [{ name: 'value', label: 'Value', type: 'template', required: true }, { name: 'unit', label: 'Unit', type: 'template' }, PIECE_SIZE, PIECE_ALIGN] },
+    icon: { label: 'Icon', w: 1, h: 1, main: 'icon', fields: [{ name: 'icon', label: 'Icon', type: 'icon', required: true }, PIECE_ALIGN] },
+    bar: { label: 'Bar', w: 4, h: 1, main: 'bar', fields: [{ name: 'bar', label: 'Bar (0-100)', type: 'template', required: true }, { name: 'warn', label: 'Yellow from', type: 'number' }, { name: 'hot', label: 'Red from', type: 'number' }] }
+  };
+  const CANVAS_MAX = 24;
+  const CV_CELL = 40;
+
+  function clampInt(n, min, max) { return Math.max(min, Math.min(max, Math.round(n))); }
+
+  class CanvasEditor {
+    constructor() {
+      this.sel = -1;
+      this.drag = null;
+      this.board = null;
+      this.props = null;
+      this.dims = '';
+      state.on((kind) => { if (kind !== 'structure') this.sync(); });
+    }
+
+    show() { return state.def.show || {}; }
+    pieces() { const s = this.show(); if (!Array.isArray(s.pieces)) s.pieces = []; return s.pieces; }
+    grid() { const s = this.show(); return { cols: clampInt(typeof s.cols === 'number' ? s.cols : 6, 2, 12), rows: clampInt(typeof s.lines === 'number' ? s.lines : 4, 2, 8) }; }
+
+    fits(x, y, w, h, skip) {
+      const g = this.grid();
+      if (x < 0 || y < 0 || x + w > g.cols || y + h > g.rows) return false;
+      return !this.pieces().some((p, i) => i !== skip && x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h);
+    }
+
+    spot(w, h) {
+      const g = this.grid();
+      for (let y = 0; y + h <= g.rows; y++) for (let x = 0; x + w <= g.cols; x++) if (this.fits(x, y, w, h, -1)) return { x: x, y: y };
+      return { x: 0, y: 0 };
+    }
+
+    add(kind) {
+      const list = this.pieces();
+      if (list.length >= CANVAS_MAX) { toast('At most ' + CANVAS_MAX + ' pieces', 'err'); return; }
+      const g = this.grid();
+      const def = PIECES[kind];
+      const w = Math.min(def.w, g.cols), h = Math.min(def.h, g.rows);
+      const at = this.spot(w, h);
+      const piece = { kind: kind, x: at.x, y: at.y, w: w, h: h };
+      def.fields.forEach((f) => { if (f.required) piece[f.name] = ''; });
+      list.push(piece);
+      this.sel = list.length - 1;
+      state.emit('structure');
+    }
+
+    remove(i) {
+      this.pieces().splice(i, 1);
+      this.sel = Math.min(this.sel, this.pieces().length - 1);
+      state.emit('structure');
+    }
+
+    label(p) {
+      const main = p[PIECES[p.kind].main];
+      return PIECES[p.kind].label + (main ? ': ' + main : '');
+    }
+
+    sync() {
+      if (!this.board || !document.body.contains(this.board)) return;
+      const g = this.grid();
+      const key = g.cols + 'x' + g.rows;
+      if (key !== this.dims) {
+        this.pieces().forEach((p) => {
+          p.w = Math.min(p.w, g.cols); p.h = Math.min(p.h, g.rows);
+          p.x = Math.min(p.x, g.cols - p.w); p.y = Math.min(p.y, g.rows - p.h);
+        });
+        this.drawBoard();
+      } else {
+        this.board.querySelectorAll('.cv-piece').forEach((n) => { const p = this.pieces()[Number(n.dataset.i)]; if (p) n.querySelector('.cv-name').textContent = this.label(p); });
+      }
+    }
+
+    place(n, p) {
+      n.style.gridColumn = (p.x + 1) + ' / span ' + p.w;
+      n.style.gridRow = (p.y + 1) + ' / span ' + p.h;
+    }
+
+    drawBoard() {
+      const g = this.grid();
+      this.dims = g.cols + 'x' + g.rows;
+      const b = this.board;
+      b.innerHTML = '';
+      b.style.gridTemplateColumns = 'repeat(' + g.cols + ', 1fr)';
+      b.style.gridTemplateRows = 'repeat(' + g.rows + ', ' + CV_CELL + 'px)';
+      for (let y = 0; y < g.rows; y++) for (let x = 0; x < g.cols; x++) {
+        const c = h('i', { class: 'cv-cell' });
+        c.style.gridColumn = String(x + 1); c.style.gridRow = String(y + 1);
+        b.appendChild(c);
+      }
+      this.pieces().forEach((p, i) => {
+        const n = h('div', {
+          class: 'cv-piece cv-' + p.kind + (i === this.sel ? ' on' : ''), 'data-i': String(i), tabindex: '0', role: 'button',
+          title: 'Drag to move, drag the corner to resize, arrows move, Shift+arrows resize, Delete removes',
+          onpointerdown: (e) => this.down(e, i, false),
+          onkeydown: (e) => this.key(e, i),
+          ondragover: (e) => { e.preventDefault(); n.classList.add('over'); },
+          ondragleave: () => n.classList.remove('over'),
+          ondrop: (e) => { e.preventDefault(); n.classList.remove('over'); this.dropData(i, readDrop(e)); endDrag(); }
+        }, [h('span', { class: 'cv-name', text: this.label(p) }), h('b', { class: 'cv-rs', onpointerdown: (e) => { e.stopPropagation(); this.down(e, i, true); } })]);
+        this.place(n, p);
+        b.appendChild(n);
+      });
+    }
+
+    dropData(i, d) {
+      if (!d || d.kind !== 'data') { toast('Drop a data field on a piece', 'err'); return; }
+      const p = this.pieces()[i];
+      if (!p) return;
+      const isPct = d.type === 'number' && d.unit === '%';
+      p[PIECES[p.kind].main] = d.insert;
+      if (p.kind === 'value' && isPct && !p.unit) p.unit = '%';
+      this.sel = i;
+      state.emit('structure');
+    }
+
+    select(i) {
+      this.sel = i;
+      if (this.board) this.board.querySelectorAll('.cv-piece').forEach((n) => n.classList.toggle('on', Number(n.dataset.i) === i));
+      this.drawProps();
+    }
+
+    down(e, i, resize) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      const p = this.pieces()[i];
+      const rect = this.board.getBoundingClientRect();
+      const g = this.grid();
+      this.select(i);
+      this.drag = { i: i, resize: resize, x0: e.clientX, y0: e.clientY, cw: rect.width / g.cols, ch: CV_CELL, px: p.x, py: p.y, pw: p.w, ph: p.h, id: e.pointerId, node: e.currentTarget };
+      const move = (ev) => this.move(ev);
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); this.drag = null; };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+
+    move(e) {
+      const d = this.drag;
+      if (!d) return;
+      const p = this.pieces()[d.i];
+      const g = this.grid();
+      const dx = Math.round((e.clientX - d.x0) / d.cw), dy = Math.round((e.clientY - d.y0) / d.ch);
+      let x = p.x, y = p.y, w = p.w, hh = p.h;
+      if (d.resize) { w = clampInt(d.pw + dx, 1, g.cols - p.x); hh = clampInt(d.ph + dy, 1, g.rows - p.y); }
+      else { x = clampInt(d.px + dx, 0, g.cols - p.w); y = clampInt(d.py + dy, 0, g.rows - p.h); }
+      if (x === p.x && y === p.y && w === p.w && hh === p.h) return;
+      p.x = x; p.y = y; p.w = w; p.h = hh;
+      const n = this.board.querySelector('.cv-piece[data-i="' + d.i + '"]');
+      if (n) this.place(n, p);
+      state.emit('value');
+    }
+
+    key(e, i) {
+      const p = this.pieces()[i];
+      const g = this.grid();
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (e.target === e.currentTarget) { e.preventDefault(); this.remove(i); } return; }
+      if (!step) return;
+      e.preventDefault();
+      if (e.shiftKey) { p.w = clampInt(p.w + step[0], 1, g.cols - p.x); p.h = clampInt(p.h + step[1], 1, g.rows - p.y); }
+      else { p.x = clampInt(p.x + step[0], 0, g.cols - p.w); p.y = clampInt(p.y + step[1], 0, g.rows - p.h); }
+      const n = this.board.querySelector('.cv-piece[data-i="' + i + '"]');
+      if (n) { this.place(n, p); n.focus(); }
+      state.emit('value');
+    }
+
+    drawProps() {
+      if (!this.props) return;
+      this.props.innerHTML = '';
+      const p = this.pieces()[this.sel];
+      if (!p) { this.props.appendChild(h('p', { class: 'ed-help', text: 'Add a piece, then pick it to change its content.' })); return; }
+      const idx = this.sel;
+      this.props.appendChild(h('div', { class: 'ed-item-head' }, [
+        h('span', { text: PIECES[p.kind].label + ' · piece ' + (idx + 1) + ' · ' + p.w + '×' + p.h + ' at ' + (p.x + 1) + ',' + (p.y + 1) }),
+        h('button', { class: 'ibtn rm', type: 'button', title: 'Remove this piece', 'aria-label': 'Remove this piece', html: icon('close'), onclick: () => this.remove(idx) })
+      ]));
+      this.props.appendChild(h('div', { class: 'ed-grid' }, PIECES[p.kind].fields.map((f) => field(f, 'show.pieces.' + idx + '.' + f.name))));
+    }
+
+    render() {
+      const list = this.pieces();
+      if (this.sel >= list.length) this.sel = list.length - 1;
+      if (this.sel < 0 && list.length) this.sel = 0;
+      this.board = h('div', { class: 'cv-board' });
+      this.props = h('div', { class: 'cv-props' });
+      this.drawBoard();
+      this.drawProps();
+      const bar = h('div', { class: 'cv-tools' }, Object.keys(PIECES).map((k) => h('button', { type: 'button', class: 'btn ghost small-btn', text: '+ ' + PIECES[k].label, onclick: () => this.add(k) })));
+      return h('div', { class: 'ed-block cv-block' }, [h('div', { class: 'ed-label', text: 'Canvas' }), bar, this.board,
+        h('p', { class: 'ed-help', text: 'Drag a piece to move it, its corner to resize it. Drop a data field on a piece to fill it.' }), this.props]);
+    }
+  }
+
+  const canvasEditor = new CanvasEditor();
+
   function shapeInfo() { return catalog.shapes.find((s) => s.name === state.def.shape); }
 
   function renderShapes() {
@@ -371,6 +575,8 @@
       } else if (p.type === 'row') {
         box.appendChild(h('div', { class: 'ed-block' }, [h('div', { class: 'ed-label', text: p.label }),
           h('div', { class: 'ed-grid' }, p.item.map((q) => field(q, 'show.' + p.name + '.' + q.name)))]));
+      } else if (p.type === 'canvas') {
+        box.appendChild(canvasEditor.render());
       } else {
         box.appendChild(field(p, 'show.' + p.name));
       }

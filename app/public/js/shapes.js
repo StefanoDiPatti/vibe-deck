@@ -150,6 +150,87 @@ var Shapes = (function () {
     };
   });
 
+  register('canvas', function (ctx) {
+    var title = header(ctx.root, '');
+    var area = el('div', 'sh-canvas');
+    ctx.root.appendChild(area);
+    var nodes = [], sig = '', lastW = 0, lastH = 0, last = null;
+    var SIZE = { s: 0.7, m: 1, l: 1.35 };
+
+    function build(v) {
+      area.innerHTML = '';
+      nodes = [];
+      for (var i = 0; i < v.pieces.length; i++) {
+        var p = v.pieces[i];
+        var box = el('div', 'sh-piece sh-p-' + p.kind);
+        box.style.left = (p.x * 100 / v.cols) + '%';
+        box.style.top = (p.y * 100 / v.rows) + '%';
+        box.style.width = (p.w * 100 / v.cols) + '%';
+        box.style.height = (p.h * 100 / v.rows) + '%';
+        var inner = el('div', 'sh-pin');
+        var n = { box: box, inner: inner, kind: p.kind };
+        if (p.kind === 'value') { n.num = el('span', 'sh-pnum'); n.unit = el('span', 'sh-punit'); inner.appendChild(n.num); inner.appendChild(n.unit); }
+        else if (p.kind === 'bar') { n.bar = el('div', 'bar sh-pbar'); n.fill = el('i', ''); n.bar.appendChild(n.fill); inner.appendChild(n.bar); }
+        else if (p.kind === 'text') { n.txt = el('span', 'sh-ptxt'); inner.appendChild(n.txt); }
+        box.appendChild(inner);
+        area.appendChild(box);
+        nodes.push(n);
+      }
+    }
+
+    function fit() {
+      if (!last || !lastW || !lastH) return;
+      var top = title.__text ? 40 : 6;
+      area.style.top = top + 'px';
+      var cw = (lastW - 20) / last.cols, ch = (lastH - top - 8) / last.rows;
+      for (var i = 0; i < nodes.length; i++) {
+        var p = last.pieces[i], n = nodes[i];
+        var pw = cw * p.w - 6, ph = ch * p.h - 6;
+        n.inner.style.textAlign = p.align;
+        var mult = SIZE[p.size] || 1;
+        if (n.kind === 'icon') {
+          var side = Math.max(12, Math.min(pw, ph) * Math.min(1, mult));
+          n.inner.style.width = n.inner.style.height = Math.round(side) + 'px';
+          n.inner.style.left = p.align === 'left' ? '0' : p.align === 'right' ? 'auto' : Math.round((pw - side) / 2) + 'px';
+          n.inner.style.right = p.align === 'right' ? '0' : 'auto';
+          n.inner.style.top = Math.round((ph - side) / 2) + 'px';
+        } else if (n.kind === 'bar') {
+          n.inner.style.top = Math.round(ph / 2 - 5) + 'px';
+        } else {
+          var str = n.kind === 'value' ? (p.value || '') + (p.unit ? 'x' : '') : (p.text || '');
+          var len = Math.max(2, str.length);
+          var size = Math.min(ph * 0.72, pw / (len * 0.58)) * mult;
+          size = clampNum(Math.round(size), 9, 96);
+          n.inner.style.fontSize = size + 'px';
+          n.inner.style.lineHeight = Math.round(ph) + 'px';
+          n.inner.style.height = Math.round(ph) + 'px';
+        }
+      }
+    }
+
+    return {
+      paint: function (v) {
+        setText(title, v.title);
+        title.__text = v.title;
+        var s = v.cols + 'x' + v.rows;
+        for (var k = 0; k < v.pieces.length; k++) { var q = v.pieces[k]; s += '|' + q.kind + q.x + ',' + q.y + ',' + q.w + ',' + q.h; }
+        if (s !== sig) { sig = s; last = v; build(v); }
+        last = v;
+        for (var i = 0; i < v.pieces.length; i++) {
+          var p = v.pieces[i], n = nodes[i];
+          if (n.kind === 'text') { setText(n.txt, p.text); }
+          else if (n.kind === 'value') { setText(n.num, p.value === '' ? '—' : p.value); setText(n.unit, p.value === '' ? '' : p.unit); }
+          else if (n.kind === 'icon') {
+            var html = p.glyph && Icons.has(p.glyph) ? Icons.html(p.glyph) : '';
+            if (n.inner.__html !== html) { n.inner.innerHTML = html; n.inner.__html = html; }
+          } else if (n.kind === 'bar') setBar(n.fill, n.bar, p.bar, p.level, 'bar sh-pbar');
+        }
+        fit();
+      },
+      resize: function (w, h) { lastW = w; lastH = h; fit(); }
+    };
+  });
+
   register('buttons', function (ctx) {
     var title = header(ctx.root, '');
     var grid = el('div', 'sh-grid');

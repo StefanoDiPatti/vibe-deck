@@ -121,3 +121,17 @@ button.ed-swatch { border: 1px solid var(--line); color: inherit; cursor: pointe
 .ed-dropcover { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(61, 139, 253, .12); border: 2px dashed var(--accent); border-radius: var(--r-ctl); color: var(--accent-2); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; font-size: 13px; z-index: 5; }
 .ed-dragging .ed-dropcover { display: flex; }
 .ed-dropcover.over { background: rgba(61, 139, 253, .28); }
+
+.cv-block { grid-column: 1 / -1; }
+.cv-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.cv-board { display: grid; gap: 4px; padding: 6px; max-width: 620px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--sunken); touch-action: none; user-select: none; -webkit-user-select: none; }
+.cv-cell { border: 1px dashed var(--line); border-radius: 6px; opacity: .6; }
+.cv-piece { position: relative; z-index: 1; display: block; min-width: 0; padding: 4px 22px 4px 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-tint); color: var(--text); font-size: 12px; font-weight: 650; cursor: grab; overflow: hidden; touch-action: none; }
+.cv-piece:active { cursor: grabbing; }
+.cv-piece.on { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); z-index: 2; }
+.cv-piece.over { background: var(--accent); color: #fff; }
+.cv-piece:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.cv-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-rs { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent-2) 50%); border-bottom-right-radius: 7px; touch-action: none; }
+.cv-props { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--sunken); }
+.cv-bar .cv-name, .cv-icon .cv-name { font-weight: 600; }
