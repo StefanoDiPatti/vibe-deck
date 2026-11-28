@@ -424,7 +424,8 @@ function tabletPower() {
     pollSec: num(t.pollSec, 1, 30, 3),
     idlePollSec: num(t.idlePollSec, 2, 300, 15),
     sleepAfterMin: num(t.sleepAfterMin, 0, 240, 10),
-    burnShiftSec: num(t.burnShiftSec, 5, 600, 60)
+    burnShiftSec: num(t.burnShiftSec, 5, 600, 60),
+    offlineStandbySec: num(t.offlineStandbySec, 0, 3600, 45)
   };
 }
 app.get('/api/config', route(function () {
