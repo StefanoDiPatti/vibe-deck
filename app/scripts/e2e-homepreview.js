@@ -29,6 +29,7 @@ async function main() {
     const first = await waitFor(async function () { const n = await inFrame(cdp, tilesInFrame); return n > 0 ? n : false; }, 20000, 'anteprima').catch(function () { return 0; });
     report.check('l\'anteprima mostra la HOME vera del tablet con gli stessi widget dell\'editor', first === await boardCount(), 'anteprima ' + first + ' editor ' + await boardCount());
     report.check('il titolo della pagina è quello della HOME', (await inFrame(cdp, 'return d.getElementById("page-title").textContent;')) === 'HOME');
+    report.check('l\'anteprima non copre i pulsanti sotto (si vede ma non si tocca)', await cdp.eval('(function(){var f=document.getElementById("hm-live-frame"),b=document.getElementById("hm-live-box");var cs=getComputedStyle(f);return cs.pointerEvents==="none"&&cs.position==="absolute"&&getComputedStyle(b).overflow==="hidden"&&b.getBoundingClientRect().height<700;})()'));
     report.check('è scalata nel riquadro, senza scorrimento orizzontale', await cdp.eval('(function(){var b=document.getElementById("hm-live-box").getBoundingClientRect();return b.width>300&&b.height>150&&document.documentElement.scrollWidth<=window.innerWidth+1;})()'));
 
     const before = await boardCount();

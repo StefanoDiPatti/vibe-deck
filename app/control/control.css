@@ -345,6 +345,8 @@ button.mk-tag.sw:hover { border-color: var(--accent); }
 .hm-tp-tools { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .in-install { display: flex; gap: 8px; align-items: center; }
 .in-install input { flex: 1; min-width: 0; }
+.hm-frame-box { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: #000; }
+.hm-frame-box iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .hm-live { margin: 14px 0 6px; }
 .hm-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .hm-live-head .preview-label { margin: 0; }
