@@ -133,3 +133,20 @@ test('preset completi: palette valida, font noti, sfumature valide', function ()
   });
   assert.ok(presets.themes().length >= 14);
 });
+
+test('sito: ogni nome di stile, preset, font e colore ha la sua traduzione inglese', function () {
+  const en = require('../server/themes/en');
+  const palette = require('../server/themes/palette');
+  const all = []
+    .concat(registry.all().map(function (s) { return s.name; }))
+    .concat(presets.themes().map(function (p) { return p.name; }))
+    .concat(presets.all().map(function (p) { return p.name; }))
+    .concat(fonts.FONTS.map(function (f) { return f.name; }))
+    .concat([].concat.apply([], palette.TOKENS.map(function (t) { return [t.label, t.hint]; })));
+  assert.deepStrictEqual(en.missing(all), []);
+  const data = require('../scripts/build-site').themesData();
+  assert.ok(data.presets.every(function (p) { return !/[àèéìòù]/.test(p.name); }));
+  assert.strictEqual(data.fonts[0].name, 'Default');
+  assert.strictEqual(data.tokens[0].label, 'Background');
+  assert.strictEqual(data.styles.brutal.name, 'Neo-brutalist');
+});

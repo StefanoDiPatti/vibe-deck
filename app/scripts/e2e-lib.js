@@ -196,6 +196,7 @@ function serveStatic(dir, port) {
     const rel = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
     let file = path.join(root, rel === '/' ? 'index.html' : rel);
     if (!file.startsWith(root)) { res.statusCode = 403; res.end(); return; }
+    try { if (fs.statSync(file).isDirectory()) file = path.join(file, 'index.html'); } catch (e) { file = file; }
     fs.readFile(file, function (err, buf) {
       if (err) { res.statusCode = 404; res.end('no'); return; }
       res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
