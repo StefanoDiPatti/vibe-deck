@@ -52,6 +52,10 @@ test('/?t=CODICE salva il cookie e ripulisce l\'URL', async function () {
   assert.strictEqual(r.status, 302);
   assert.match(r.headers.get('set-cookie') || '', /dock_token=TESTCODE/);
   assert.strictEqual(r.headers.get('location'), '/#codice=TESTCODE');
+  const pv = await call('GET', '/?t=TESTCODE&preview=home');
+  assert.strictEqual(pv.headers.get('location'), '/?preview=home#codice=TESTCODE');
+  const evil = await call('GET', '/?t=TESTCODE&preview=' + encodeURIComponent('x"><script>'));
+  assert.strictEqual(evil.headers.get('location'), '/?preview=xscript#codice=TESTCODE');
   const bad = await call('GET', '/?t=SBAGLIATO');
   assert.strictEqual(bad.status, 302);
   assert.strictEqual(bad.headers.get('location'), '/');

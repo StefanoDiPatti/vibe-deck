@@ -523,7 +523,7 @@
     clearInterval(burn.timer);
     var sec = (app.cfg && app.cfg.power && app.cfg.power.burnShiftSec) || 60;
     burn.timer = setInterval(function () {
-      if (!D.store.get('burnin', false)) return;
+      if (D.power.pinned() || !D.store.get('burnin', false)) return;
       burn.step++;
       burnApply();
     }, sec * 1000);
@@ -531,7 +531,7 @@
   var smart = { playing: false, want: '' };
   var SMART_IDLE_MS = 15000, SMART_HOME_MS = 120000;
   function smartTick(s) {
-    if (!D.store.get('smart', false) || !app.cfg || !app.page) return;
+    if (D.power.pinned() || !D.store.get('smart', false) || !app.cfg || !app.page) return;
     var playing = !!(s.media && s.media.active && String(s.media.status || '').toLowerCase() === 'playing');
     if (playing !== smart.playing) { smart.playing = playing; smart.want = playing ? 'media' : 'home'; }
     var idle = new Date().getTime() - D.power.lastInput();
@@ -571,7 +571,7 @@
     saverClock.style.top = Math.round(Math.random() * Math.max(0, v.h - ch - 40)) + 'px';
   }
   function sleepNow() {
-    if (D.power.state() === 'asleep') return;
+    if (D.power.pinned() || D.power.state() === 'asleep') return;
     D.power.sleep();
     clearTimeout(app.pollTimer);
     D.removeClass(saver, 'hidden');

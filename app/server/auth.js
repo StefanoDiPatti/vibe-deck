@@ -78,12 +78,17 @@ function requireToken(req, res, next) {
   res.status(401).json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'Token mancante o errato' } });
 }
 
+function keepPreview(req) {
+  const p = String(req.query.preview || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
+  return p ? '/?preview=' + p : '';
+}
+
 function tokenFromQuery(req, res, next) {
   if (req.path !== '/' || !req.query.t) return next();
   const given = String(req.query.t).trim();
   if (token() && safeEqual(given, token())) {
     setCookie(res);
-    return res.redirect(302, '/#codice=' + encodeURIComponent(given));
+    return res.redirect(302, (keepPreview(req) || '/') + '#codice=' + encodeURIComponent(given));
   }
   res.redirect(302, '/');
 }
