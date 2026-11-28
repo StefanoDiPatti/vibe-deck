@@ -535,6 +535,7 @@
       }
       var first = !app.cfg;
       app.cfg = cfg;
+      injectDraft();
       D.power.configure(cfg.power);
       app.version = cfg.version;
       document.title = cfg.dock.title;
@@ -705,6 +706,24 @@
     var before = app.style;
     if (applyTheme(t) && before !== app.style && app.cfg && app.page) showPage(app.page.id);
   }
+  var draftPage = null;
+  function injectDraft() {
+    if (!draftPage || !app.cfg) return;
+    var pages = app.cfg.dock.pages;
+    for (var i = 0; i < pages.length; i++) {
+      if (pages[i].id === draftPage.id) { pages[i] = draftPage; return; }
+    }
+    pages.push(draftPage);
+  }
+  window.VibeHome = {
+    preview: function (page) {
+      if (!page || !page.id || !app.cfg) return false;
+      draftPage = page;
+      injectDraft();
+      showPage(page.id);
+      return true;
+    }
+  };
   window.VibeTheme = {
     preview: function (style, css) {
       if (!STYLES[style]) return false;
