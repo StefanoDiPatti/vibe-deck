@@ -15,7 +15,7 @@
     }
     open(link) {
       const m = /[?&]t=([^&]+)/.exec(link || '');
-      this.frame.src = location.origin + '/' + (m ? '?t=' + m[1] : '');
+      this.frame.src = location.origin + '/' + (m ? '?t=' + m[1] + '&preview=home' : '?preview=home');
       this.ready = false;
       this.wait();
       this.fit();
