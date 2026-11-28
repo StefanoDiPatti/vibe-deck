@@ -92,6 +92,15 @@ breaking anything. The guide for people is in the [README](README.md), section *
       `engine` it needs; Windows-only code degrades with a clear message on Linux.
     - These checks are static: they stop mistakes and careless code, not a determined attacker. A plugin with code runs with the
       same access as the deck, so install only code you trust. The market accepts JSON widgets only.
+14. **One descriptor, one error model, one check command for plugins**: `server/plugin-descriptor.js` builds a declarative
+    `PluginDescriptor` (what a plugin provides and which permissions it asks for) and `ModuleShape` validates what `index.js`
+    exports (`description`, `actions`, `routes`, `publicRoutes`, `control`, `sources`, `hooks`; unknown or mistyped exports are
+    reported). Every problem, wherever it comes from (manifest, policy, pack, shape, load, routes, control, install), is a
+    `PluginIssue` from `server/plugin-issues.js` (`plugin`, `stage`, `rule`, `level`, `blocking`, `file`, `message`), created by
+    `IssueFactory` and collected in an `IssueList`; never invent a new error shape. `PluginInspector` runs all the checks on a
+    folder and is used by the loader, the installer (`server/plugin-installer.js`) and the command
+    `npm run plugin:check -- <folder> [--load] [--json] [--official]`. New plugin features that can fail must report through
+    `IssueFactory`, and new exports of `index.js` must be added to `MODULE_SHAPE` in the descriptor.
 
 ## Adding a widget
 
