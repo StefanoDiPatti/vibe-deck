@@ -308,7 +308,7 @@
     load().then(route);
   }
 
-  window.Installed = { reload: load };
+  window.Installed = { reload: load, get dialog() { return dialog; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

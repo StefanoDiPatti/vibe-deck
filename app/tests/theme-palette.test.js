@@ -83,7 +83,7 @@ test('servizio: colori tuoi su un tema di base, poi colori originali', function 
   assert.strictEqual(svc.resolve('neon').modified, false);
 });
 
-test('servizio: tema nuovo, nome obbligatorio, id unico, esporta e importa', function () {
+test('servizio: tema nuovo, nome obbligatorio, id unico', function () {
   const { svc } = tmpService();
   assert.throws(function () { svc.save({ name: '  ', style: 'classic', palette: SUNSET }); }, /nome/);
   assert.throws(function () { svc.save({ name: 'X', style: 'boh', palette: SUNSET }); }, /Stile/);
@@ -93,12 +93,6 @@ test('servizio: tema nuovo, nome obbligatorio, id unico, esporta e importa', fun
   assert.strictEqual(b.id, 'u-il-mio-tema-2');
   assert.strictEqual(svc.all().length, 6);
   assert.strictEqual(svc.forTablet().length, 1);
-  const ex = svc.exportTheme(a.id);
-  assert.deepStrictEqual(Object.keys(ex), ['vibeDeckTheme', 'name', 'style', 'palette']);
-  assert.throws(function () { svc.importTheme({ name: 'x' }); }, /vibeDeckTheme/);
-  const imp = svc.importTheme(ex);
-  assert.strictEqual(imp.theme.style, 'material');
-  assert.notStrictEqual(imp.id, a.id);
   svc.reset(a.id);
   assert.strictEqual(svc.resolve(a.id), null);
 });

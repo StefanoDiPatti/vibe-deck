@@ -6,7 +6,7 @@ const plugins = require('./plugins');
 const log = require('./log');
 
 const DEFAULT_INDEX = 'https://raw.githubusercontent.com/StefanoDiPatti/vibe-deck-plugins/main/index.json';
-const SITE = 'https://stefanodipatti.github.io/vibe-deck/';
+const SITE = process.env.DOCK_SITE || 'https://stefanodipatti.github.io/vibe-deck/';
 const INDEX_TTL_MS = 10 * 60 * 1000;
 const TIMEOUT_MS = 15000;
 const MAX_INDEX_BYTES = 2 * 1024 * 1024;

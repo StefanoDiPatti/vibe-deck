@@ -307,13 +307,10 @@ app.post('/api/control/plugins/inspect', controlOnly, route(function (req) { ret
 app.post('/api/control/plugins/install', controlOnly, route(function (req) { return installer.commit((req.body || {}).token); }));
 app.post('/api/control/plugins/cancel', controlOnly, route(function (req) { return installer.cancel((req.body || {}).token); }));
 const widgetStore = require('./shapes/store').store;
-app.get('/api/control/themes', controlOnly, route(function () { return themes.forControl(); }));
+app.get('/api/control/themes', controlOnly, route(function () { return Object.assign(themes.forControl(), { site: require('./market').SITE }); }));
 app.post('/api/control/themes/save', controlOnly, route(function (req) { const r = themes.save(req.body); return Object.assign(r, themes.forControl()); }));
 app.post('/api/control/themes/reset', controlOnly, route(function (req) { const r = themes.reset(String((req.body || {}).id || '')); return Object.assign(r, themes.forControl()); }));
 app.post('/api/control/themes/tablet', controlOnly, route(function (req) { themes.setTablet((req.body || {}).ids); return themes.forControl(); }));
-app.post('/api/control/themes/css', controlOnly, route(function (req) { const b = req.body || {}; return { css: themes.draftCss(b.style, b.palette) }; }));
-app.get('/api/control/themes/export', controlOnly, route(function (req) { return themes.exportTheme(String(req.query.id || '')); }));
-app.post('/api/control/themes/import', controlOnly, route(function (req) { const r = themes.importTheme(req.body); return Object.assign(r, themes.forControl()); }));
 app.get('/api/control/themes/get', controlOnly, route(function (req) { return themes.full(String(req.query.id || '')); }));
 app.get('/api/control/widgets', controlOnly, route(function () { return widgetStore.list(); }));
 app.post('/api/control/widgets', controlOnly, route(function (req) {

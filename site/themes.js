@@ -453,7 +453,11 @@
       window.addEventListener('message', (e) => {
         const d = e.data;
         if (!d || typeof d !== 'object') return;
-        if (d.type === 'vd-theme-load' && e.source === window.opener && d.theme) {
+        if (d.type === 'vd-theme-saved') {
+          if (d.id) model.editingId = d.id;
+          toast('Saved in your control panel', 'ok');
+          model.emit('name');
+        } else if (d.type === 'vd-theme-load' && e.source === window.opener && d.theme) {
           model.load(d.theme, d.id || '');
           toast('Theme loaded from your control panel', 'ok');
         }
