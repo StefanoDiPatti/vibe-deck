@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const teaser = document.body.dataset.market === 'teaser';
 
-  const state = { packs: [], items: [], tag: '', q: '' };
+  const state = { packs: [], items: [], themes: [], tag: '', q: '' };
 
   class Item {
     constructor(raw, origin) {
@@ -51,6 +51,28 @@
     '</article>';
   }
 
+  function themeCard(t) {
+    const sw = (t.sw || []).map((c) => '<i style="background:' + esc(c) + '"></i>').join('');
+    const badges = [];
+    if (t.style && t.style !== 'classic') badges.push('<span class="badge">' + esc(t.style === 'brutal' ? 'neo-brutalist' : t.style) + ' style</span>');
+    if (t.font) badges.push('<span class="badge">font: ' + esc(t.font) + '</span>');
+    if (t.gradient) badges.push('<span class="badge">gradient</span>');
+    if (t.background) badges.push('<span class="badge">background image</span>');
+    (t.tags || []).forEach((x) => badges.push('<span class="badge">#' + esc(x) + '</span>'));
+    return '<article class="card theme" data-id="' + esc(t.id) + '"><div class="theme-sw" aria-hidden="true">' + sw + '</div><div class="card-top"><div><h3>' + esc(t.name) + '</h3>' +
+      '<div class="meta">' + (t.author ? 'by ' + esc(t.author) : '') + (t.version ? ' · v' + esc(t.version) : '') + '</div></div></div>' +
+      '<p>' + esc(t.description) + '</p><div class="badges">' + badges.join('') + '</div>' +
+      '<a class="btn primary" data-act="install-theme" href="' + esc(panelLink('theme=' + t.id)) + '" title="Opens your control panel to confirm">Install</a></article>';
+  }
+
+  function renderThemes() {
+    const box = $('theme-cards');
+    if (!box) return;
+    const q = state.q;
+    const list = state.themes.filter((t) => !q || [t.name, t.description, t.author, t.id, t.style, t.font || ''].concat(t.tags || []).join(' ').toLowerCase().indexOf(q) >= 0);
+    box.innerHTML = list.map(themeCard).join('') || '<p class="small">' + (state.themes.length ? 'No theme matches.' : 'No themes in the market yet.') + '</p>';
+  }
+
   function find(id) { return state.items.filter((x) => x.id === id)[0] || null; }
 
   function renderTags() {
@@ -68,6 +90,7 @@
     const packs = state.packs.filter((p) => p.matches(q, state.tag));
     const items = state.items.filter((p) => p.matches(q, state.tag));
     $('packs').innerHTML = (teaser ? packs.slice(0, 6) : packs).map((p) => card(p, true)).join('') || '<p class="small">No pack matches.</p>';
+    renderThemes();
     if ($('cards')) $('cards').innerHTML = items.map((p) => card(p, false)).join('') || '<p class="small">Nothing found.</p>';
     if ($('market-state')) {
       $('market-state').textContent = items.length + ' of ' + state.items.length + ' plugins · ' + packs.length + ' packs' +
@@ -91,10 +114,11 @@
 
   async function load() {
     let official = [];
-    let market = { plugins: [], packs: [] };
+    let market = { plugins: [], packs: [], themes: [] };
     const errors = [];
     try { official = (await getJson('data/official.json')).plugins || []; } catch (e) { errors.push('official plugins: ' + e.message); }
     try { market = await getJson(INDEX); } catch (e) { errors.push('market: ' + e.message); }
+    state.themes = (market.themes || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
     const off = official.map((p) => new Item(p, 'official'));
     const mk = (market.plugins || []).map((p) => new Item(p, 'market'));
     const mkPacks = (market.packs || []).map((p) => new Item(Object.assign({ type: 'pack' }, p), 'market'));

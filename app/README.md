@@ -166,6 +166,8 @@ Every theme is a **style** (shapes, corners: the four above), a **palette** of 1
 
 There is no import or export of files: the editor, the market and the confirmation in the panel are the way in.
 
+**Theme market**: the registry (`vibe-deck-plugins`) also lists **themes** (`themes` in its `index.json`, one file `<id>-<version>.vdt.json` each, with its sha256). The site shows them in `market.html#themes`; **Install** opens `/control#theme=<id>`, where the panel shows the colors and what the theme contains and installs it as your own theme `u-<id>` (`Market.installTheme`). A newer version shows *Aggiorna a x.y.z* and replaces the same theme; if you already have a theme of your own with that id it explains and does nothing. A market theme can only contain `id`, `name`, `description`, `author`, `version`, `tags`, `style`, `palette`, a system `font`, a `gradient` and a `background` picture: the package is refused otherwise (sha256, format, id, version, palette, size and file signatures are checked, up to 900 KB). The routes are `GET /api/control/market/themes`, `.../themes/entry?id=` and `POST .../themes/install`.
+
 The **control panel** uses the same themes: the picker at the top lists the four styles and your themes, and a theme with your colors restyles the panel too.
 
 Your themes are in `config/themes.json` (personal, not in git). The server builds the CSS of a palette on the fly (`/theme-css/<id>.css`): every color of `dock.css`, of the style and of the plugins is recomputed from the 10 colors of the palette, so plugin widgets follow your colors too.
