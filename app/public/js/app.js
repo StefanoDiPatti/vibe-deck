@@ -338,9 +338,10 @@
     if (a.type === 'page') { showPage(a.page || a.pageId); return; }
     if (app.inflight[tile.id]) return;
     app.inflight[tile.id] = true;
-    D.addClass(node, 'busy');
+    var busyTimer = setTimeout(function () { D.addClass(node, 'busy'); }, 300);
     D.api.post('/api/press', { page: app.page.id, tile: tile.id, version: app.version }, function (err, r) {
       app.inflight[tile.id] = false;
+      clearTimeout(busyTimer);
       D.removeClass(node, 'busy');
       if (err) {
         flash(node, 'err');
