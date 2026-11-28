@@ -16,6 +16,8 @@ svg.ic { fill: #111111; }
 .set-tog i { background: #111111; }
 .set-awake.on .set-tog { background: #4d9dff; }
 .set-full svg.ic { fill: #2b2b2b; }
+.set-chip { background: #efe8d8; }
+.set-chip.on { background: #4d9dff; color: #111111; }
 .set-desc { color: #5a5446; }
 #banner { background: #ff6b5b; color: #111111; }
 .tile { background: #ffffff; border: 1px solid #111111; }
@@ -43,6 +45,8 @@ svg.ic { fill: #111111; }
 .modal-close { background: #4d9dff; }
 .perm-box { background: #fffdf7; border: 1px solid #111111; }
 .perm-body { color: #111111; background: #f4efe3; }
+.perm-jbtn { background: #efe8d8; }
+.perm-jgo { background: #4d9dff; color: #111111; }
 .perm-more { color: #5a5446; }
 .perm-deny { background: #ff6b5b; }
 .perm-allow { background: #2bd96b; }

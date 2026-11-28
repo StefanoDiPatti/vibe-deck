@@ -49,6 +49,10 @@
     'Impostazioni': 'Settings', 'Aggiorna': 'Refresh', 'Sempre attivo': 'Always on',
     'Niente schermata con l\'ora per il risparmio energetico.': 'No power-saving clock screen.',
     'Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.': 'Switches to the right page by itself: MUSIC when a song starts, HOME after a while without touching.',
+    'SALTO A CLAUDE': 'JUMP TO CLAUDE', 'Mai': 'Never', 'RESTA': 'STAY', 'VAI': 'GO',
+    'Quando Claude chiede un permesso, dopo qualche secondo il tablet apre da solo la pagina CLAUDE (tocca RESTA per fermarlo).': 'When Claude asks for permission, after a few seconds the tablet opens the CLAUDE page by itself (tap STAY to stop it).',
+    'Suoni': 'Sounds', 'Tasto': 'Key', 'Morbido': 'Soft', 'SUONI': 'SOUNDS',
+    'Un piccolo click a ogni tocco e un avviso leggero quando Claude chiede un permesso.': 'A small click on every tap and a light alert when Claude asks for permission.',
     'Sposta lo schermo di un paio di pixel ogni minuto, per non lasciare segni sui display OLED.': 'Moves the screen by a couple of pixels every minute, so OLED displays do not keep marks.'
   });
 
@@ -133,6 +137,7 @@
 
   var DAYS = { dom: 'Sun', lun: 'Mon', mar: 'Tue', mer: 'Wed', gio: 'Thu', ven: 'Fri', sab: 'Sat' };
   I18n.rules([
+    [/^Vado a CLAUDE tra (\d+) s$/, 'Going to CLAUDE in $1 s'],
     [/^(\d+) finestre$/, '$1 windows'], [/^1 finestra$/, '1 window'],
     [/^si azzera alle (.+)$/, 'resets at $1'],
     [/^si azzera (dom|lun|mar|mer|gio|ven|sab) (.+)$/, function (m, d, t) { return 'resets ' + DAYS[d] + ' ' + t; }],

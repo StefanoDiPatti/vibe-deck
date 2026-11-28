@@ -105,7 +105,10 @@ var D = (function () {
       removeClass(node, 'pressed');
       removeClass(node, 'holding');
     }
-    function fire() { try { opts.onTap(target, sx, sy); } catch (e) { if (window.console) console.error(e); } }
+    function fire(quiet) {
+      if (!quiet && !opts.quiet && window.Sound) { try { window.Sound.click(); } catch (e) { } }
+      try { opts.onTap(target, sx, sy); } catch (e) { if (window.console) console.error(e); }
+    }
 
     function down(x, y, t) {
       pressed = true; moved = false; fired = false; sx = x; sy = y; target = t;
@@ -120,7 +123,7 @@ var D = (function () {
         fire();
         repeatTimer = setTimeout(function rep() {
           if (!pressed) return;
-          fire();
+          fire(true);
           repeatTimer = setTimeout(rep, 200);
         }, 450);
       }
