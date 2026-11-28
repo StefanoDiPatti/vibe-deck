@@ -101,6 +101,13 @@
             <div id="hm-label" class="preview-label">HOME sul tablet</div>
             <div id="hm-board" class="hm-board"></div>
           </div>
+          <div class="hm-live">
+            <div class="hm-live-head">
+              <div class="preview-label">Anteprima dal vivo <span id="hm-live-state" class="hm-live-state"></span></div>
+              <span id="hm-live-dev" class="hm-live-dev"><button type="button" class="chip on" data-hmdev="tablet">Tablet</button><button type="button" class="chip" data-hmdev="phone">Telefono</button></span>
+            </div>
+            <div id="hm-live-box" class="th-frame-box"><iframe id="hm-live-frame" title="Anteprima della HOME sul tablet" tabindex="-1"></iframe></div>
+          </div>
           <div class="row-actions">
             <button id="hm-save" class="btn primary" type="button">Salva HOME</button>
             <button id="hm-undo" class="btn ghost" type="button">Annulla modifiche</button>
@@ -314,5 +321,6 @@
   <script src="/control/templates.js"></script>
   <script src="/control/claude-hooks.js"></script>
   <script src="/control/themes-editor.js"></script>
+  <script src="/control/home-preview.js"></script>
 </body>
 </html>

@@ -369,6 +369,14 @@ app.post('/api/control/pages/remove', controlOnly, route(function (req) {
   log.info('control', 'pagina tolta: ' + id);
   return controlInfo();
 }));
+app.post('/api/control/home/preview', controlOnly, route(function (req) {
+  const b = req.body || {};
+  const id = /^[a-z0-9-]{1,40}$/.test(String(b.id || '')) ? String(b.id) : '';
+  const prefix = id === home.HOME_ID ? 'home' : id || 'draft';
+  const base = config.dock().pages.filter(function (p) { return p.id === id; })[0] || { id: id || '__draft', title: String(b.title || 'ANTEPRIMA').slice(0, 16), icon: /^[a-z0-9_-]{1,40}$/.test(String(b.icon || '')) ? b.icon : 'apps' };
+  const page = home.expand(Object.assign({}, base, id && id !== home.HOME_ID && b.title ? { title: String(b.title).slice(0, 16) } : {}), home.clean(b), prefix);
+  return { page: page };
+}));
 app.post('/api/control/home/reset', controlOnly, route(function () { config.saveHome(null); return controlInfo(); }));
 
 plugins.setControl({ only: controlOnly, info: controlInfo });
