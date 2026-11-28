@@ -375,3 +375,5 @@ button.mk-tag.sw:hover { border-color: var(--accent); }
 .hm-templates { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
 .hm-templates .hm-gname { margin: 0; }
 .hm-tp-tools { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.in-install { display: flex; gap: 8px; align-items: center; }
+.in-install input { flex: 1; min-width: 0; }

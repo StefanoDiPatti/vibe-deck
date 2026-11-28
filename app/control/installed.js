@@ -9,6 +9,7 @@
 
   let data = null;
   let restartNeeded = false;
+  let pendingToken = '';
 
   function hostOf(url) { try { return new URL(url).host; } catch (e) { return ''; } }
 
@@ -102,6 +103,54 @@
         await load();
         window.Panel.refresh();
       }
+    });
+  }
+
+  function permsHtml(r) {
+    const rows = [];
+    if (r.permissions.exec) rows.push('Può <b>avviare programmi</b> sul PC.');
+    if (r.permissions.network) rows.push('Può usare <b>la rete</b>.');
+    r.permissions.http.forEach((h) => rows.push('Legge dati da <code>' + esc(h) + '</code>.'));
+    r.permissions.local.forEach((t) => rows.push(esc(t)));
+    const code = r.hasCode
+      ? '<p class="cd-net"><b>Contiene codice</b> che gira sul tuo PC (<code>index.js</code>). Installalo solo se ti fidi di chi l\'ha scritto.</p>'
+      : '<p class="hint small">Solo file JSON, nessun codice.</p>';
+    return code + (rows.length ? '<ul class="cd-list">' + rows.map((t) => '<li>' + t + '</li>').join('') + '</ul>' : '<p class="hint small">Non chiede permessi particolari.</p>');
+  }
+
+  async function checkPlugin() {
+    const src = $('in-src').value.trim();
+    if (!src) { toast('Scrivi un link o un percorso', 'err'); return; }
+    $('in-src-btn').disabled = true;
+    let r;
+    try { r = await api('POST', '/api/control/plugins/inspect', { source: src }); } catch (e) {
+      toast(e.message, 'err');
+      return;
+    } finally { $('in-src-btn').disabled = false; }
+    pendingToken = r.token;
+    const bad = [].concat(r.conflict ? [r.conflict] : [], r.problems, r.blocked);
+    if (!r.compatible) bad.push('Non è compatibile con questo sistema o con questa versione di Vibe Deck.');
+    const ok = !bad.length;
+    const label = r.state === 'update' ? 'Aggiorna a ' + r.version : r.state === 'same' ? 'Reinstalla' : 'Installa';
+    dialog.open({
+      title: ok ? 'Installare questo plugin?' : 'Questo plugin non si può installare',
+      html: '<div class="cd-top"><span class="mk-ico">' + icon(r.icon || 'apps') + '</span><div><b>' + esc(r.name || r.id) + '</b><div class="hint small">' +
+        (r.author ? 'di ' + esc(r.author) + ' · ' : '') + 'v' + esc(r.version) + ' · ' + r.widgets + ' widget · ' + r.pages + ' pagine</div></div></div>' +
+        (r.description ? '<p>' + esc(r.description) + '</p>' : '') +
+        '<p class="hint small">Da: ' + esc(r.origin) + '</p>' +
+        permsHtml(r) +
+        (bad.length ? '<ul class="cd-problems">' + bad.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
+        (r.warnings.length ? '<ul class="cd-list">' + r.warnings.map((t) => '<li class="hint small">' + esc(t) + '</li>').join('') + '</ul>' : ''),
+      ok: ok ? label : '',
+      onOk: ok ? async () => {
+        const done = await api('POST', '/api/control/plugins/install', { token: r.token });
+        pendingToken = '';
+        if (done.restart) restartNeeded = true;
+        $('in-src').value = '';
+        toast('Installato: ' + (done.name || done.id) + ' ' + done.version + (done.restart ? ' (riavvia la dock)' : ''), 'ok');
+        await load();
+        window.Panel.refresh();
+      } : null
     });
   }
 
@@ -200,7 +249,7 @@
       '<span class="pill ' + (p.on ? 'ok' : '') + '">' + (p.on ? 'ACCESO' : 'SPENTO') + '</span>' + switchBtn(p.id, p.on) + '</div>').join('');
     const market = data.market.map((p) => '<div class="mk-row"><span class="mk-ico">' + icon(p.icon || 'apps') + '</span>' +
       '<span class="txt"><span class="name">' + esc(p.name) + ' <small>' + esc(p.version) + (p.author ? ' · di ' + esc(p.author) : '') + '</small></span><span class="desc">' + esc(p.description) + '</span>' +
-      '<span class="mk-tags">' + (p.widgets ? '<span class="mk-tag">' + p.widgets + ' widget</span>' : '') + ((p.permissions && p.permissions.http) || []).map((h) => '<span class="mk-tag net">legge da ' + esc(h) + '</span>').join('') + '</span></span>' +
+      '<span class="mk-tags">' + (p.manual ? '<span class="mk-tag">installato a mano</span>' : '') + (p.code ? '<span class="mk-tag net">con codice</span>' : '') + (p.widgets ? '<span class="mk-tag">' + p.widgets + ' widget</span>' : '') + ((p.permissions && p.permissions.http) || []).map((h) => '<span class="mk-tag net">legge da ' + esc(h) + '</span>').join('') + '</span></span>' +
       '<button class="btn ghost small-btn" type="button" data-rm-market="' + esc(p.id) + '">Togli</button></div>').join('');
     const mine = data.mine.map((w) => '<div class="mk-row"><span class="mk-ico">' + icon(w.icon || 'apps') + '</span>' +
       '<span class="txt"><span class="name">' + esc(w.name) + (w.author ? ' <small>di ' + esc(w.author) + '</small>' : '') + '</span><span class="desc' + (w.problems.length ? ' err' : '') + '">' + esc(w.problems.length ? w.problems[0] : w.key) + '</span></span>' +
@@ -247,6 +296,14 @@
       } catch (err) { toast(err.message, 'err'); }
     });
     $('in-restart-btn').addEventListener('click', restart);
+    $('in-src-btn').addEventListener('click', checkPlugin);
+    $('in-src').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPlugin(); });
+    $('confirm-dlg').addEventListener('close', () => {
+      if (!pendingToken) return;
+      const t = pendingToken;
+      pendingToken = '';
+      api('POST', '/api/control/plugins/cancel', { token: t }).catch(() => {});
+    });
     window.addEventListener('hashchange', route);
     load().then(route);
   }
