@@ -96,7 +96,9 @@ function run() {
   const widgets = widgetNames();
   const out = [];
   plugins.info().forEach(function (p) {
-    if (p.error) out.push({ where: 'plugin ' + p.name, message: p.error });
+    (p.issues || []).forEach(function (i) {
+      out.push({ where: 'plugin ' + p.name, message: i.plain(), level: i.level === 'error' ? 'error' : 'info' });
+    });
   });
   const shapes = require('./shapes');
   shapes.report().forEach(function (r) {

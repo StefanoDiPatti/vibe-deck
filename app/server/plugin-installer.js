@@ -3,7 +3,8 @@ const path = require('path');
 const crypto = require('crypto');
 const paths = require('./paths');
 const plugins = require('./plugins');
-const policy = require('./plugin-policy');
+const { IssueFactory } = require('./plugin-issues');
+const { PluginInspector } = require('./plugin-inspector');
 const log = require('./log');
 const { ZipReader } = require('./zip');
 const { market } = require('./market');
@@ -203,14 +204,11 @@ class PluginInstaller {
   }
 
   report(dir, source) {
-    let raw;
-    try { raw = require('./config').parseJson(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8')); } catch (e) { throw fail('plugin.json non valido: ' + e.message); }
-    const id = raw && typeof raw.id === 'string' ? raw.id : '';
-    if (!plugins.NAME_RE.test(id)) throw fail('plugin.json deve avere un "id" fatto di lettere minuscole, numeri, - o _');
-    const manifest = plugins.readManifest(id, dir, false);
-    const found = policy.inspect(dir, manifest, { official: false });
-    const blocked = policy.describe(policy.blocking(found));
-    const warnings = policy.describe(found.filter(function (p) { return p.level !== 'security'; }));
+    const found = new PluginInspector(dir).run();
+    if (!found.id) throw fail(found.issues.items[0].message);
+    const id = found.id;
+    const manifest = found.manifest;
+    const issues = found.issues;
     const app = require('../package.json').version;
     const cur = process.platform === 'win32' ? 'windows' : 'linux';
     const compatible = manifest.platforms.indexOf(cur) >= 0 && (!manifest.engine || plugins.versionAtLeast(app, manifest.engine));
@@ -221,8 +219,8 @@ class PluginInstaller {
     if (manifest.type === 'pack') conflict = 'I pacchetti di plugin non si installano da qui';
     else if (official) conflict = 'Esiste già un plugin ufficiale con questo nome';
     else if (local) conflict = 'Hai già un tuo plugin con questo nome: rinominalo o toglilo prima';
-    const count = function (sub) { try { return fs.readdirSync(path.join(dir, sub)).filter(function (f) { return /\.json$/.test(f); }).length; } catch (e) { return 0; } };
-    const perm = manifest.permissions || {};
+    if (conflict) issues.add(IssueFactory.note(id, 'install', conflict, 'error'));
+    const d = found.descriptor;
     return new Report({
       id: id,
       name: manifest.name,
@@ -231,17 +229,19 @@ class PluginInstaller {
       description: manifest.description,
       icon: manifest.icon,
       origin: source.describe(),
-      permissions: { exec: perm.exec === true, network: perm.network === true, http: Array.isArray(perm.http) ? perm.http : [], local: Array.isArray(perm.local) ? perm.local : [] },
-      hasCode: fs.existsSync(path.join(dir, 'index.js')),
-      widgets: count('widgets'),
-      pages: count('pages'),
+      permissions: d.permissions,
+      hasCode: d.hasCode,
+      widgets: d.provides.widgets,
+      pages: d.provides.pages,
       state: mine ? (plugins.versionAtLeast(mine.version, manifest.version) ? 'same' : 'update') : 'new',
       installedVersion: mine ? mine.version : '',
       compatible: compatible,
       conflict: conflict,
-      problems: manifest.problems.slice(),
-      blocked: blocked,
-      warnings: warnings
+      problems: issues.items.filter(function (i) { return i.stage === 'manifest'; }).map(function (i) { return i.message; }),
+      blocked: issues.blocking().map(function (i) { return i.plain(); }),
+      warnings: issues.items.filter(function (i) { return i.stage === 'policy' && !i.blocking; }).map(function (i) { return i.plain(); }),
+      issues: issues.items,
+      descriptor: d.toJSON()
     });
   }
 
