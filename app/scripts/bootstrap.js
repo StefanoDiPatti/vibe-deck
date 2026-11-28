@@ -41,13 +41,17 @@ function depsHash() {
   return h.digest('hex');
 }
 
+function installArgs(hasLock, devInstalled) {
+  return [hasLock ? 'ci' : 'install'].concat(devInstalled ? [] : ['--omit=dev'], ['--no-audit', '--no-fund']);
+}
+
 function installDeps() {
   const want = depsHash();
   const have = fs.existsSync(STAMP) ? fs.readFileSync(STAMP, 'utf8').trim() : '';
   if (have === want && fs.existsSync(path.join(ROOT, 'node_modules', 'express'))) return;
   title('Installo le dipendenze (solo la prima volta o dopo un aggiornamento)');
   const hasLock = fs.existsSync(path.join(ROOT, 'package-lock.json'));
-  const args = [hasLock ? 'ci' : 'install', '--omit=dev', '--no-audit', '--no-fund'];
+  const args = installArgs(hasLock, fs.existsSync(path.join(ROOT, 'node_modules', 'acorn')));
   const r = IS_WIN
     ? spawnSync('npm ' + args.join(' '), { cwd: ROOT, stdio: 'inherit', shell: true })
     : spawnSync('npm', args, { cwd: ROOT, stdio: 'inherit' });
@@ -270,7 +274,11 @@ async function main() {
   runServer();
 }
 
-main().catch(function (e) {
-  console.error(e && e.stack ? e.stack : e);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(function (e) {
+    console.error(e && e.stack ? e.stack : e);
+    process.exit(1);
+  });
+}
+
+module.exports = { installArgs: installArgs };
