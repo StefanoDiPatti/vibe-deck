@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create a theme · Vibe Deck</title>
+  <meta name="description" content="Create a theme for the Vibe Deck tablet: colors, font, background and gradient, with a live preview of the real tablet.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="create.css">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='6' height='6' rx='1.5' fill='%233d8bfd'/%3E%3Crect x='9' y='1' width='6' height='6' rx='1.5' fill='%233d8bfd'/%3E%3Crect x='1' y='9' width='6' height='6' rx='1.5' fill='%233d8bfd'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1.5' fill='%2341d1ff'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Vibe Deck</a>
+    <nav>
+      <a href="index.html#features">Features</a>
+      <a href="create.html">Create a widget</a>
+      <a href="themes.html" aria-current="page">Create a theme</a>
+      <a href="market.html">Market</a>
+      <a class="gh" href="https://github.com/StefanoDiPatti/vibe-deck">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="editor-page">
+    <div class="editor-head">
+      <div>
+        <h1>Create a theme</h1>
+        <p class="lead">Pick a preset or start from scratch: colors, a <b>font</b> (even one you import), a <b>background</b> with the opacity you like and a soft <b>gradient</b>. The preview is the real tablet. At the end, keep it on your deck or propose it to the market.</p>
+      </div>
+      <span id="tm-state" class="pill"></span>
+    </div>
+
+    <section class="ed-card" id="theme-card">
+      <div class="ed-titlebar"><h3 id="tm-title">New theme</h3><code id="tm-id"></code></div>
+      <div class="tm-layout">
+        <div class="tm-controls">
+          <div class="tm-block">
+            <h4>Name and style</h4>
+            <div class="ed-grid">
+              <label class="ed-field"><span class="ed-label">Name</span><input id="tm-name" type="text" maxlength="40" spellcheck="false" placeholder="My theme"></label>
+              <label class="ed-field"><span class="ed-label">Style (shapes and corners)</span><select id="tm-style"></select></label>
+            </div>
+          </div>
+
+          <div class="tm-block">
+            <div class="tm-hrow"><h4>Presets</h4>
+              <div id="tm-mode" class="tm-seg" role="group" aria-label="Preset version">
+                <button type="button" data-mode="dark" aria-pressed="true">Dark</button>
+                <button type="button" data-mode="light" aria-pressed="false">Light</button>
+              </div>
+            </div>
+            <div id="tm-presets" class="tm-chips"></div>
+          </div>
+
+          <div class="tm-block">
+            <h4>Colors</h4>
+            <div id="tm-colors" class="tm-colors"></div>
+            <div id="tm-checks" class="tm-checks"></div>
+          </div>
+
+          <div class="tm-block">
+            <h4>Mix colors</h4>
+            <p class="ed-help">Pick another palette and slide: your colors fade toward it, color by color. Keep the mix when you like it.</p>
+            <div class="tm-mix">
+              <label class="ed-field"><span class="ed-label">Mix with</span><select id="tm-mix-with"></select></label>
+              <label class="ed-field"><span class="ed-label">How much: <b id="tm-mix-pct">0%</b></span><input id="tm-mix-amount" type="range" min="0" max="100" value="0"></label>
+            </div>
+            <div id="tm-mix-strip" class="tm-strip" aria-hidden="true"></div>
+            <div class="tm-row">
+              <button id="tm-mix-keep" class="btn ghost small-btn" type="button" disabled>Keep this mix</button>
+              <button id="tm-mix-undo" class="btn ghost small-btn" type="button" disabled>Undo the mix</button>
+            </div>
+          </div>
+
+          <div class="tm-block">
+            <h4>Gradient</h4>
+            <label class="ed-field check"><input id="tm-grad-on" type="checkbox"><span>Fade the page background toward another color</span></label>
+            <div id="tm-grad" class="tm-grad" hidden>
+              <div class="ed-grid">
+                <label class="ed-field"><span class="ed-label">Fade to</span><span class="tm-color"><input id="tm-grad-to" type="color"><input id="tm-grad-hex" type="text" maxlength="7" spellcheck="false"></span></label>
+                <label class="ed-field"><span class="ed-label">Direction</span>
+                  <select id="tm-grad-angle"><option value="down">Top to bottom</option><option value="up">Bottom to top</option><option value="right">Left to right</option><option value="diagonal">Diagonal</option></select></label>
+                <label class="ed-field"><span class="ed-label">Reaches the color at: <b id="tm-grad-pct">100%</b></span><input id="tm-grad-amount" type="range" min="10" max="100" value="100"></label>
+              </div>
+              <div class="ed-help">Colors of the mix palette, tap one to fade to it:</div>
+              <div id="tm-grad-picks" class="tm-strip tm-picks"></div>
+            </div>
+          </div>
+
+          <div class="tm-block">
+            <h4>Font</h4>
+            <div class="ed-grid">
+              <label class="ed-field"><span class="ed-label">Font</span><select id="tm-font"></select></label>
+              <label class="ed-field"><span class="ed-label">Import a font file</span><input id="tm-font-file" type="file" accept=".woff,.woff2,.ttf,.otf,font/woff,font/woff2,font/ttf,font/otf"></label>
+            </div>
+            <div id="tm-font-sample" class="tm-sample">Vibe Deck 0123456789 · The quick brown fox</div>
+            <p id="tm-font-note" class="ed-help"></p>
+          </div>
+
+          <div class="tm-block">
+            <h4>Background image</h4>
+            <div class="ed-grid">
+              <label class="ed-field"><span class="ed-label">Image</span><input id="tm-bg-file" type="file" accept="image/*"></label>
+              <label class="ed-field"><span class="ed-label">Show it at: <b id="tm-bg-pct">60%</b></span><input id="tm-bg-opacity" type="range" min="0" max="100" value="60"></label>
+              <label class="ed-field"><span class="ed-label">Fit</span><select id="tm-bg-size"><option value="cover">Fill the screen</option><option value="contain">Show it whole</option></select></label>
+            </div>
+            <div id="tm-bg-thumb" class="tm-thumb" hidden></div>
+            <div class="tm-row"><button id="tm-bg-remove" class="btn ghost small-btn" type="button" hidden>Remove the image</button><button id="tm-font-remove" class="btn ghost small-btn" type="button" hidden>Remove the imported font</button></div>
+            <p class="ed-help">Big pictures are shrunk to about 1280 px so the tablet loads them fast. 0% hides the image, 100% shows it fully.</p>
+          </div>
+
+          <details class="tm-block tm-json" id="tm-json-box">
+            <summary><h4>JSON</h4></summary>
+            <p class="ed-help">Everything above is this text. Edit it and press Apply. Attached files show as <code>&lt;attached…&gt;</code>: keep that text to keep the file.</p>
+            <textarea id="tm-json" class="ed-json" rows="14" spellcheck="false"></textarea>
+            <div class="tm-row"><button id="tm-json-apply" class="btn ghost small-btn" type="button">Apply the JSON</button><span id="tm-json-msg" class="ed-help"></span></div>
+          </details>
+
+          <div class="finish">
+            <h3>Done?</h3>
+            <p class="ed-help" id="tm-hint"></p>
+            <label class="ed-field tm-author"><span class="ed-label">Your name or nickname (shown as the author in the market)</span><input id="tm-author" type="text" maxlength="40" spellcheck="false"></label>
+            <div class="tm-row">
+              <button id="tm-add" class="btn primary" type="button">Add to my deck</button>
+              <button id="tm-market" class="btn ghost" type="button">Propose to the market</button>
+              <button id="tm-new" class="btn ghost" type="button">New theme</button>
+              <span id="tm-panel" class="small"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tm-preview">
+          <div class="preview-label"><span>Preview on the tablet</span>
+            <span id="tm-dev" class="tm-seg" role="group" aria-label="Screen"><button type="button" data-dev="tablet" aria-pressed="true">Tablet</button><button type="button" data-dev="phone" aria-pressed="false">Phone</button></span>
+          </div>
+          <div id="tm-frame-box" class="tm-frame-box"><iframe id="tm-frame" title="Tablet preview" tabindex="-1"></iframe></div>
+          <p class="ed-help">The preview uses the fonts of this computer; the tablet uses its own, or the file you import.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" role="status"></div>
+  <script src="js/icons.js"></script>
+  <script src="common.js"></script>
+  <script src="js/themes-core.js"></script>
+  <script src="themes.js"></script>
+</body>
+</html>
