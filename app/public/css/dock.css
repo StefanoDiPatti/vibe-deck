@@ -9,6 +9,7 @@ body {
   -webkit-text-size-adjust: 100%;
   position: fixed; left: 0; top: 0; right: 0; bottom: 0;
 }
+#topbar, #stage, #tabs { -webkit-transition: -webkit-transform 1.5s ease; transition: transform 1.5s ease; }
 .hidden { display: none !important; }
 svg.ic { fill: #ffffff; display: inline-block; vertical-align: middle; }
 
