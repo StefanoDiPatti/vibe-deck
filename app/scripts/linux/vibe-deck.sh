@@ -71,6 +71,18 @@ stop() {
 
 open_url() { xdg-open "$1" >/dev/null 2>&1 & }
 
+tray_running() { pgrep -f "scripts/linux/tray.js" >/dev/null 2>&1; }
+
+tray_start() {
+  [ "${DOCK_NO_TRAY:-}" = "1" ] && return 0
+  [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || return 0
+  tray_running && return 0
+  local node
+  node="$(node_bin)" || return 0
+  mkdir -p "$DATA"
+  ( cd "$ROOT" && setsid "$node" scripts/linux/tray.js >> "$LOG" 2>&1 < /dev/null & )
+}
+
 desktop_file() {
   mkdir -p "$(dirname "$1")"
   cat > "$1" <<EOF
@@ -130,8 +142,9 @@ uninstall() {
 }
 
 case "${1:-panel}" in
-  panel|"")  start && open_url "$PANEL" ;;
-  start)     start && say "Dock avviata (porta $PORT)." ;;
+  panel|"")  start && { tray_start; open_url "$PANEL"; } ;;
+  start)     start && tray_start && say "Dock avviata (porta $PORT)." ;;
+  tray)      tray_start ;;
   stop)      stop ;;
   restart)   stop >/dev/null; start && say "Dock riavviata." ;;
   log)       mkdir -p "$DATA"; touch "$LOG"; open_url "$LOG" ;;
