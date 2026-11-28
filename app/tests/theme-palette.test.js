@@ -10,7 +10,7 @@ const { ThemeService } = require('../server/themes');
 
 function tmpService() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-themes-'));
-  return { svc: new ThemeService({ file: path.join(dir, 'themes.json') }), dir: dir };
+  return { svc: new ThemeService({ file: path.join(dir, 'themes.json'), assetsDir: path.join(dir, 'assets') }), dir: dir };
 }
 const SUNSET = presets.find('sunset', 'dark');
 

@@ -9,6 +9,7 @@ const APP = path.join(REPO, 'app');
 const SHOTS = ['tablet-main.png', 'tablet-audio-neon.png', 'tablet-github-brutal-en.png', 'tablet-claude.png', 'pannello-neon.png'];
 const PREVIEW_JS = ['core.js', 'i18n.js', 'icons.js', 'widgets.js', 'shapes.js', 'shape-preview.js'];
 const CORE_MODULES = ['registry', 'template', 'shapes', 'fields'];
+const THEME_MODULES = ['color', 'palette', 'rules', 'fonts', 'engine'];
 
 function copy(from, to) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -37,6 +38,37 @@ function bundleShapesCore() {
     'function load(name) {\n  if (cache[name]) return cache[name].exports;\n  const module = { exports: {} };\n  cache[name] = module;\n' +
     '  defs[name](module, module.exports, load);\n  return module.exports;\n}\n' +
     'window.ShapesCore = { shapes: load(\'./shapes\'), template: load(\'./template\'), fields: load(\'./fields\') };\n})();\n';
+}
+
+function bundleThemesCore() {
+  const parts = THEME_MODULES.map(function (n) {
+    const src = fs.readFileSync(path.join(APP, 'server', 'themes', n + '.js'), 'utf8');
+    return JSON.stringify('./' + n) + ': function (module, exports, require) {\n' + src + '\n}';
+  });
+  return '(function () {\n\'use strict\';\nconst defs = {\n' + parts.join(',\n') + '\n};\nconst cache = {};\n' +
+    'function load(name) {\n  if (cache[name]) return cache[name].exports;\n  const module = { exports: {} };\n  cache[name] = module;\n' +
+    '  defs[name](module, module.exports, load);\n  return module.exports;\n}\n' +
+    'window.ThemesCore = { color: load(\'./color\'), palette: load(\'./palette\'), fonts: load(\'./fonts\'), engine: load(\'./engine\') };\n})();\n';
+}
+
+function themesData() {
+  const { registry, CLASSIC } = require(path.join(APP, 'server', 'themes', 'styles'));
+  const presets = require(path.join(APP, 'server', 'themes', 'presets'));
+  const palette = require(path.join(APP, 'server', 'themes', 'palette'));
+  const fonts = require(path.join(APP, 'server', 'themes', 'fonts'));
+  const extras = require(path.join(APP, 'server', 'themes', 'extras'));
+  const styles = {};
+  registry.all().forEach(function (st) { styles[st.id] = { id: st.id, name: st.name, palette: st.palette(), extraCss: st.extraCss() }; });
+  return {
+    baseCss: fs.readFileSync(path.join(APP, 'public', 'css', 'dock.css'), 'utf8'),
+    classic: CLASSIC,
+    styles: styles,
+    presets: presets.themes(),
+    palettes: presets.all(),
+    tokens: palette.TOKENS,
+    fonts: fonts.FONTS,
+    limits: extras.LIMITS
+  };
 }
 
 function dockData() {
@@ -75,6 +107,8 @@ function build(target) {
   copyDir(path.join(APP, 'public', 'css', 'themes'), path.join(pv, 'css', 'themes'));
   copyDir(path.join(APP, 'public', 'fonts'), path.join(pv, 'fonts'));
   fs.writeFileSync(path.join(OUT, 'js', 'shapes-core.js'), bundleShapesCore());
+  fs.writeFileSync(path.join(OUT, 'js', 'themes-core.js'), bundleThemesCore());
+  writeJson(OUT, 'data/themes.json', themesData());
   const data = dockData();
   writeJson(OUT, 'data/official.json', { version: data.version, plugins: data.official });
   writeJson(OUT, 'data/catalog.json', data.catalog);
@@ -84,4 +118,4 @@ function build(target) {
 
 if (require.main === module) console.log('Sito pronto in ' + build(process.argv[2]));
 
-module.exports = { build: build, bundleShapesCore: bundleShapesCore };
+module.exports = { build: build, bundleShapesCore: bundleShapesCore, bundleThemesCore: bundleThemesCore, themesData: themesData };
