@@ -52,7 +52,7 @@ svg.ic { fill: #ffffff; display: inline-block; vertical-align: middle; }
 .set-themes .theme-opt { overflow: hidden; text-overflow: ellipsis; }
 .set-menu:after { content: ""; display: block; clear: both; }
 .set-col { float: left; width: 50%; padding-right: 5px; -webkit-box-sizing: border-box; box-sizing: border-box; }
-.set-col2 { padding: 0 0 0 5px; }
+.set-col2 { padding: 0 0 0 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .set-h2 { padding-top: 8px; }
 .set-flag { display: inline-block; vertical-align: middle; width: 30px; margin: -4px 12px 0 0; }
 .set-flag svg.flag { display: block; width: 30px; height: 20px; border-radius: 3px; -webkit-box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
