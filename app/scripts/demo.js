@@ -6,7 +6,7 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-demo-'));
 fs.mkdirSync(path.join(tmp, 'config'));
 fs.mkdirSync(path.join(tmp, 'data'));
-process.env.DOCK_CONFIG_DIR = path.join(tmp, 'config');
+process.env.DOCK_CONFIG_DIR = process.env.DOCK_CONFIG_DIR || path.join(tmp, 'config');
 process.env.DOCK_DATA_DIR = path.join(tmp, 'data');
 process.env.DOCK_TOKEN = process.env.DOCK_TOKEN || 'DEMO1234';
 process.env.DOCK_NO_QR = '1';

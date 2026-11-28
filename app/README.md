@@ -84,6 +84,8 @@ At the top right you see the PC network (Wi-Fi name and signal, or Ethernet), do
 
 **Smart Stack** (gear menu → *Smart Stack*, off by default, remembered on each device): the tablet moves to the right page by itself. When a song starts playing it opens **MUSIC**; when the music stops while you are on MUSIC it goes back to **HOME**; after two minutes without a touch it goes back to HOME from any page. It never moves within 15 seconds of your last touch, so it does not steal the screen while you are using it. Code: `smartTick` in `public/js/app.js`.
 
+**Burn-in protection** (gear menu → *Protezione burn-in*, off by default, remembered on each device): for OLED screens that show the same page for hours, the top bar, the page and the bottom bar move together by one or two pixels every minute (a slow 1.5 s slide, along 8 positions) and the position goes back to normal when you switch it off. The interval is `burnShiftSec` in the `tablet` section of `config/services.json` (5-600, default 60). It does not touch the page rotation of a phone held in portrait. Code: `burnApply` in `public/js/app.js`.
+
 Buttons with an orange bar at the bottom (e.g. LOCK) must be **held** for about 1 second.
 Volume and undo buttons repeat while you hold them.
 
@@ -452,7 +454,7 @@ Service settings. Secrets (tokens, API keys) go in `.env`.
 | `claude` | `backend`: `"auto"` = API if `ANTHROPIC_API_KEY` is in `.env`, otherwise Claude Code (`claude` command); `"api"` = Claude API only; `"cli"` = Claude Code only (uses your subscription). `model`, `effort`, `maxTokens`, `system`: API backend only. `cliModel` (empty = default) and `cliCwd`: CLI backend only. `cliPermissionMode`: Claude Code permissions when driven from the tablet; empty = your own settings (tools that ask for confirmation are denied), `"acceptEdits"` = can edit files without asking. `remoteTargets`: windows the tablet can "type into like a keyboard" (PC mode); `focus` = process to bring to the front (empty = the active window) |
 | `media` | `allowApps`: system music sources accepted on top of the default ones (Spotify, VLC, Tidal, Deezer, MusicBee, ...), regex on the app id. `blockApps`: never treated as music (games, launchers...). Without the browser extension, the browser controls are used as a fallback |
 | `todo` | `source`: `"memo"` = Windows Sticky Notes if present, `"local"` = the deck's own list. `memo`: note where new tasks go (part of the title, i.e. the bold first line); empty = the most recently edited note, and from the tablet you can choose by tapping the title. `sync`: see [Same TODO on Windows and Linux](#same-todo-on-windows-and-linux-github) |
-| `tablet` | battery: `idleAfterSec` (seconds without touches before refreshes slow down), `pollSec` and `idlePollSec` (PC status interval when in use and when idle), `sleepAfterMin` (minutes without touches before the screensaver starts: black screen, no refreshes, one tap wakes it; `0` = never) |
+| `tablet` | battery: `idleAfterSec` (seconds without touches before refreshes slow down), `pollSec` and `idlePollSec` (PC status interval when in use and when idle), `sleepAfterMin` (minutes without touches before the screensaver starts: black screen, no refreshes, one tap wakes it; `0` = never), `burnShiftSec` (seconds between the pixel shifts of the burn-in protection, default 60) |
 | `voice` | optional PC transcription of audio recorded on the tablet. With whisper.cpp: `"command": "C:\\whisper\\whisper-cli.exe"`, `"args": ["-m", "C:\\whisper\\ggml-small.bin", "-l", "en", "-nt", "-f", "{file}"]` |
 
 ### Adding a button
