@@ -45,7 +45,7 @@
         $('cd-ok').disabled = true;
         try { await this.onOk(); this.close(); } catch (e) { toast(e.message, 'err'); } finally { $('cd-ok').disabled = false; }
       });
-      this.el.addEventListener('close', () => { if (/^#(install|pack|widget)=/.test(location.hash)) history.replaceState(null, '', location.pathname); });
+      this.el.addEventListener('close', () => { if (/^#(install|pack|widget|theme)=/.test(location.hash)) history.replaceState(null, '', location.pathname); });
     }
     open(opts) {
       $('cd-title').textContent = opts.title;

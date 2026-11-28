@@ -11,6 +11,8 @@ const INDEX_TTL_MS = 10 * 60 * 1000;
 const TIMEOUT_MS = 15000;
 const MAX_INDEX_BYTES = 2 * 1024 * 1024;
 const MAX_PACKAGE_BYTES = 1024 * 1024;
+const MAX_THEME_BYTES = 900 * 1024;
+const THEME_KEYS = ['id', 'name', 'description', 'author', 'version', 'engine', 'tags', 'style', 'palette', 'font', 'gradient', 'background'];
 const MAX_FILES = 200;
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
@@ -54,8 +56,8 @@ class Installed {
   read() {
     try {
       const d = JSON.parse(fs.readFileSync(this.file(), 'utf8'));
-      return d && typeof d === 'object' && d.plugins && typeof d.plugins === 'object' ? d : { plugins: {} };
-    } catch (e) { return { plugins: {} }; }
+      return d && typeof d === 'object' && d.plugins && typeof d.plugins === 'object' ? Object.assign({ themes: {} }, d) : { plugins: {}, themes: {} };
+    } catch (e) { return { plugins: {}, themes: {} }; }
   }
   write(d) {
     fs.mkdirSync(path.dirname(this.file()), { recursive: true });
@@ -64,6 +66,8 @@ class Installed {
   get(id) { return this.read().plugins[id] || null; }
   set(id, info) { const d = this.read(); d.plugins[id] = info; this.write(d); }
   remove(id) { const d = this.read(); delete d.plugins[id]; this.write(d); }
+  getTheme(id) { return (this.read().themes || {})[id] || null; }
+  setTheme(id, info) { const d = this.read(); d.themes = d.themes || {}; d.themes[id] = info; this.write(d); }
 }
 
 class PackageChecker {
@@ -90,6 +94,23 @@ class PackageChecker {
   }
 }
 
+class ThemePackageChecker {
+  constructor(entry) { this.entry = entry; }
+
+  check(text) {
+    const e = this.entry;
+    if (sha256(text) !== e.sha256) throw fail('Il pacchetto del tema "' + e.id + '" non corrisponde all\'impronta del market: non lo installo');
+    let pkg;
+    try { pkg = JSON.parse(text); } catch (err) { throw fail('Pacchetto del tema non valido (JSON)'); }
+    if (!pkg || pkg.format !== 1 || !pkg.theme || typeof pkg.theme !== 'object' || Array.isArray(pkg.theme)) throw fail('Formato del pacchetto del tema sconosciuto');
+    const t = pkg.theme;
+    Object.keys(t).forEach(function (k) { if (THEME_KEYS.indexOf(k) < 0) throw fail('Campo non ammesso nel tema del market: ' + k); });
+    if (t.id !== e.id) throw fail('Il pacchetto è del tema "' + t.id + '", non di "' + e.id + '"');
+    if (t.version !== e.version) throw fail('Versione del pacchetto diversa da quella del market');
+    return t;
+  }
+}
+
 class Market {
   constructor() {
     this.installed = new Installed();
@@ -112,8 +133,51 @@ class Market {
     const packs = (Array.isArray(data && data.packs) ? data.packs : []).filter(function (p) {
       return p && NAME_RE.test(p.id) && ids.indexOf(p.id) < 0 && Array.isArray(p.includes) && p.includes.length && p.includes.every(function (n) { return ids.indexOf(n) >= 0; });
     }).map(function (p) { return Object.assign({}, p, { type: 'pack', includes: p.includes.slice() }); });
-    this.cache = { at: Date.now(), url: url, data: { url: url, updated: data.updated || '', plugins: clean, packs: packs } };
+    const themes = (Array.isArray(data && data.themes) ? data.themes : []).filter(function (p) {
+      return p && NAME_RE.test(p.id) && p.id.length <= 36 && VERSION_RE.test(p.version || '') && /^[a-f0-9]{64}$/.test(p.sha256 || '') && typeof p.url === 'string';
+    }).map(function (p) { return Object.assign({}, p, { url: resolveUrl(url, p.url) }); });
+    this.cache = { at: Date.now(), url: url, data: { url: url, updated: data.updated || '', plugins: clean, packs: packs, themes: themes } };
     return this.cache.data;
+  }
+
+  attachThemes(service) { this.themeService = service; }
+
+  themeStateOf(p) {
+    const svc = this.themeService;
+    const themeId = 'u-' + p.id;
+    const have = svc ? svc.resolve(themeId) : null;
+    const mine = this.installed.getTheme(p.id);
+    let state = 'available';
+    if (have && mine) state = plugins.versionAtLeast(mine.version, p.version) ? 'installed' : 'update';
+    else if (have) state = 'taken';
+    return Object.assign({}, p, { state: state, installedVersion: mine ? mine.version : '', themeId: themeId });
+  }
+
+  async listThemes(force) {
+    const idx = await this.index(force);
+    const self = this;
+    return { url: idx.url, site: SITE, updated: idx.updated, themes: idx.themes.map(function (p) { return self.themeStateOf(p); }) };
+  }
+
+  async themeEntry(id) {
+    if (!NAME_RE.test(String(id || ''))) throw fail('Nome non valido');
+    const all = await this.listThemes(true);
+    const one = all.themes.filter(function (p) { return p.id === id; })[0];
+    if (!one) throw fail('Il tema "' + id + '" non è nel market', 'NOT_FOUND');
+    return one;
+  }
+
+  async installTheme(id) {
+    if (!this.themeService) throw fail('I temi non sono disponibili', 'UNAVAILABLE');
+    const entry = await this.themeEntry(id);
+    if (entry.state === 'taken') throw fail('Hai già un tuo tema con questo nome: eliminalo o rinominalo prima');
+    const text = await download(entry.url, MAX_THEME_BYTES);
+    const t = new ThemePackageChecker(entry).check(text);
+    const themeId = 'u-' + entry.id;
+    this.themeService.install(themeId, { name: t.name, style: t.style, palette: t.palette, font: t.font, gradient: t.gradient, background: t.background });
+    this.installed.setTheme(entry.id, { version: entry.version, sha256: entry.sha256, themeId: themeId, installedAt: new Date().toISOString() });
+    log.info('market', 'tema ' + entry.id + ' ' + entry.version + ' installato');
+    return { id: entry.id, themeId: themeId, version: entry.version, name: t.name };
   }
 
   officialIds() {
@@ -256,4 +320,4 @@ function bundle(dir) {
   return { format: 1, files: files };
 }
 
-module.exports = { market: market, Market: Market, PackageChecker: PackageChecker, bundle: bundle, sha256: sha256, ALLOWED_FILE: ALLOWED_FILE, DEFAULT_INDEX: DEFAULT_INDEX, SITE: SITE };
+module.exports = { market: market, Market: Market, PackageChecker: PackageChecker, ThemePackageChecker: ThemePackageChecker, bundle: bundle, sha256: sha256, ALLOWED_FILE: ALLOWED_FILE, DEFAULT_INDEX: DEFAULT_INDEX, SITE: SITE };

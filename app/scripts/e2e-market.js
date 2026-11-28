@@ -15,6 +15,11 @@ const REG_PORT = 8795;
 const SITE_PORT = 8796;
 const INDEX = 'http://127.0.0.1:' + REG_PORT + '/index.json';
 const SITE_URL = 'http://127.0.0.1:' + SITE_PORT;
+const SUNSET = { bg: '#17111c', surface: '#221a29', raised: '#2c2134', line: '#3d2e47', text: '#f3e9f1', muted: '#a593a8', accent: '#ff7a59', ok: '#5fd38d', warn: '#ffc857', err: '#ff4f6d' };
+const TEST_THEMES = [
+  { id: 'e2e-ocean', name: 'E2E Ocean', description: 'Blue test theme', author: 'tester', version: '1.0.0', tags: ['dark'], style: 'classic', palette: SUNSET, font: { id: 'serif' }, gradient: { to: '#0f3b57', angle: 'down', amount: 100 } },
+  { id: 'e2e-taken', name: 'E2E Taken', description: 'A theme whose name you already use', author: 'tester', version: '1.0.0', tags: ['light'], style: 'material', palette: SUNSET }
+];
 const TEST_PACK = { id: 'e2e-musica', name: 'Music pack (e2e)', description: 'Charts and music controls', author: 'StefanoDiPatti', icon: 'music', tags: ['music'], includes: ['classifiche-musica', 'comandi-musica'] };
 
 function copyDir(from, to) {
@@ -41,6 +46,20 @@ async function main() {
   copyDir(REGISTRY, REG);
   const index = JSON.parse(fs.readFileSync(path.join(REG, 'index.json'), 'utf8'));
   if (!(index.packs || []).length) index.packs = [TEST_PACK];
+  const crypto = require('crypto');
+  function publishTheme(t) {
+    const text = JSON.stringify({ format: 1, theme: t });
+    const file = 'packages/' + t.id + '-' + t.version + '.vdt.json';
+    fs.mkdirSync(path.join(REG, 'packages'), { recursive: true });
+    fs.writeFileSync(path.join(REG, file), text);
+    index.themes = (index.themes || []).filter(function (x) { return x.id !== t.id; }).concat([{
+      id: t.id, name: t.name, description: t.description, author: t.author, version: t.version, tags: t.tags, style: t.style,
+      sw: [t.palette.bg, t.palette.surface, t.palette.accent], font: t.font ? t.font.id : null, gradient: !!t.gradient, background: false,
+      url: file, sha256: crypto.createHash('sha256').update(text).digest('hex'), size: text.length
+    }]);
+    fs.writeFileSync(path.join(REG, 'index.json'), JSON.stringify(index));
+  }
+  TEST_THEMES.forEach(publishTheme);
   fs.writeFileSync(path.join(REG, 'index.json'), JSON.stringify(index));
   const INDEXED = index.plugins;
   const NEWS = INDEXED.filter(function (p) { return (p.tags || []).indexOf('news') >= 0; }).length;
@@ -165,6 +184,58 @@ async function main() {
     await hand.click('#installed-card [data-rm-market="ciao-mondo"]');
     report.check('"Togli" lo rimuove', await waitFor(function () { return !fs.existsSync(path.join(PLUGINS, 'ciao-mondo')); }, 8000, 'tolto').catch(function () { return false; }));
     fs.rmSync(MINE, { recursive: true, force: true });
+
+    report.group('Sito: i temi nel market');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Page.navigate', { url: SITE_URL + '/market.html?index=' + encodeURIComponent(INDEX) });
+    const themeCards = await waitFor(function () { return cdp.eval('document.querySelectorAll("#theme-cards .card").length'); }, 15000, 'temi').catch(function () { return 0; });
+    report.check('la sezione Themes mostra tutti i temi del market', themeCards === index.themes.length, themeCards + ' di ' + index.themes.length);
+    report.check('ogni tema ha i suoi colori, l\'autore e un Install', await cdp.eval('[].every.call(document.querySelectorAll("#theme-cards .card"),function(c){return c.querySelectorAll(".theme-sw i").length===3&&/^by /.test(c.querySelector(".meta").textContent)&&!!c.querySelector("[data-act=install-theme]");})'));
+    const lnk = await cdp.eval('document.querySelector("#theme-cards [data-id=e2e-ocean] [data-act=install-theme]").getAttribute("href")');
+    report.check('"Install" porta alla conferma nel pannello della dock', lnk === s.base + '/control#theme=e2e-ocean', lnk);
+    report.check('mostra anche stile, font e sfumatura', await cdp.eval('/font: serif/.test(document.querySelector("#theme-cards [data-id=e2e-ocean]").textContent)&&/gradient/.test(document.querySelector("#theme-cards [data-id=e2e-ocean]").textContent)'));
+    await hand.fill('#q', 'E2E Ocean');
+    report.check('la ricerca filtra anche i temi', await cdp.eval('document.querySelectorAll("#theme-cards .card").length===1'));
+    await hand.fill('#q', '');
+    await cdp.eval('(function(){var q=document.getElementById("q");q.value="";q.dispatchEvent(new Event("input"));return true;})()');
+    report.check('c\'è il link "Create a theme" nel menu', await cdp.eval('!!document.querySelector("nav a[href=\\"themes.html\\"]")'));
+    await cdp.eval('document.getElementById("themes").scrollIntoView();true');
+    await sleep(400);
+    await cdp.screenshot(path.join(OUT, 'market-temi.png'));
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp.send('Page.reload');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#theme-cards .card").length>0'); }, 15000, 'temi telefono');
+    report.check('sul telefono i temi non creano scorrimento orizzontale', await cdp.eval('document.documentElement.scrollWidth<=window.innerWidth+1'));
+    await cdp.screenshot(path.join(OUT, 'market-temi-telefono.png'));
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
+
+    report.group('Sito → pannello: installare un tema del market');
+    dlg = await openPanel(cdp, s.base + '/control#theme=e2e-ocean');
+    report.check('la conferma mostra nome, autore, colori e cosa contiene', /E2E Ocean/.test(dlg) && /tester/.test(dlg) && /Font: serif/.test(dlg) && /Sfumatura: sì/.test(dlg) && await cdp.eval('document.querySelectorAll("#cd-body .th-offer-sw i").length===3'), dlg.slice(0, 140));
+    report.check('titolo "Installare questo tema?" e pulsante Installa', (await cdp.eval('document.getElementById("cd-title").textContent')) === 'Installare questo tema?' && (await cdp.eval('document.getElementById("cd-ok").textContent')) === 'Installa');
+    await cdp.screenshot(path.join(OUT, 'market-tema-conferma.png'));
+    await hand.click('#cd-ok');
+    const inst = await waitFor(async function () { return (await s.api('GET', '/api/control/themes', null, { 'x-dock-control': '1' })).themes.filter(function (t) { return t.id === 'u-e2e-ocean'; })[0]; }, 10000, 'tema installato').catch(function () { return null; });
+    report.check('installato tra i tuoi temi, con font e sfumatura', !!inst && inst.custom && inst.font.id === 'serif' && inst.gradient.to === '#0f3b57' && inst.name === 'E2E Ocean');
+    report.check('compare nell\'elenco dei temi del pannello', await waitFor(function () { return cdp.eval('!!document.querySelector("[data-theme-row=u-e2e-ocean]")'); }, 8000, 'riga').then(function () { return true; }, function () { return false; }));
+    report.check('il link è sparito dall\'indirizzo', await cdp.eval('location.hash===""'));
+    dlg = await openPanel(cdp, s.base + '/control#theme=e2e-ocean');
+    report.check('di nuovo lo stesso: "già installato", niente da confermare', /Già installato/.test(dlg) && await cdp.eval('document.getElementById("cd-ok").hidden'));
+    await hand.click('#cd-cancel');
+    TEST_THEMES[0].version = '1.1.0';
+    TEST_THEMES[0].font = { id: 'mono' };
+    publishTheme(TEST_THEMES[0]);
+    dlg = await openPanel(cdp, s.base + '/control#theme=e2e-ocean');
+    report.check('con una versione nuova: "Aggiorna a 1.1.0"', /Hai la 1\.0\.0/.test(dlg) && (await cdp.eval('document.getElementById("cd-ok").textContent')) === 'Aggiorna a 1.1.0', dlg.slice(0, 120));
+    await hand.click('#cd-ok');
+    report.check('aggiornato: stesso tema, nuovo font', await waitFor(async function () { const l = (await s.api('GET', '/api/control/themes', null, { 'x-dock-control': '1' })).themes; return l.filter(function (t) { return t.id === 'u-e2e-ocean'; }).length === 1 && l.filter(function (t) { return t.id === 'u-e2e-ocean'; })[0].font.id === 'mono'; }, 10000, 'aggiornato').then(function () { return true; }, function () { return false; }));
+    const takenId = (await s.api('POST', '/api/control/themes/save', { name: 'E2E Taken', style: 'classic', palette: SUNSET }, { 'x-dock-control': '1' })).id;
+    dlg = await openPanel(cdp, s.base + '/control#theme=e2e-taken');
+    report.check('se hai già un tuo tema con quel nome: spiega e non installa', takenId === 'u-e2e-taken' && /già un tuo tema/.test(dlg) && await cdp.eval('document.getElementById("cd-ok").hidden'), takenId + ' ' + dlg.slice(0, 100));
+    await hand.click('#cd-cancel');
+    dlg = await openPanel(cdp, s.base + '/control#theme=non-esiste');
+    report.check('un tema che non c\'è: messaggio chiaro', /non è nel market/.test(await cdp.eval('document.getElementById("cd-body").textContent')));
+    await hand.click('#cd-cancel');
 
     const errors = await cdp.eval('window.__errors||[]');
     report.check('nessun errore JavaScript', !errors.length, errors.join(' | '));
