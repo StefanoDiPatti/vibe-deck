@@ -87,3 +87,30 @@ test('separatori " · " con più spazi (riepilogo di GitHub)', function () {
   assert.strictEqual(I.t('PR aperte 3   ·   Issue 4   ·   CI falliti 1'), 'Open PRs 3   ·   Issue 4   ·   Failed CI 1');
   assert.strictEqual(I.t('pronto'), 'done');
 });
+
+function fakeNode(tag, attrs, children) {
+  const n = {
+    nodeType: 1, tagName: tag, className: '', parentNode: null, firstChild: null, nextSibling: null, attrs: Object.assign({}, attrs),
+    getAttribute: function (k) { return k in n.attrs ? n.attrs[k] : null; },
+    setAttribute: function (k, v) { n.attrs[k] = v; }
+  };
+  (children || []).forEach(function (c, i, all) { c.parentNode = n; if (i === 0) n.firstChild = c; if (all[i + 1]) c.nextSibling = all[i + 1]; });
+  return n;
+}
+
+test('inglese: il segnaposto di un campo di testo lungo (textarea) viene tradotto, e il suo contenuto no', function () {
+  const I = load('en');
+  const area = fakeNode('TEXTAREA', { placeholder: 'Scrivi o detta a Claude…' });
+  const input = fakeNode('INPUT', { placeholder: 'Scrivi o detta…', title: 'Salva' });
+  const box = fakeNode('DIV', {}, [area, input]);
+  I.translate(box);
+  assert.strictEqual(area.attrs.placeholder, 'Write or dictate to Claude…');
+  assert.strictEqual(input.attrs.placeholder, 'Type or dictate…');
+});
+
+test('italiano: i segnaposto non si toccano', function () {
+  const I = load('it');
+  const area = fakeNode('TEXTAREA', { placeholder: 'Scrivi o detta a Claude…' });
+  I.translate(area);
+  assert.strictEqual(area.attrs.placeholder, 'Scrivi o detta a Claude…');
+});
