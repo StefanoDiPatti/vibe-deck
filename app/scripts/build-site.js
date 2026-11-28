@@ -57,16 +57,18 @@ function themesData() {
   const palette = require(path.join(APP, 'server', 'themes', 'palette'));
   const fonts = require(path.join(APP, 'server', 'themes', 'fonts'));
   const extras = require(path.join(APP, 'server', 'themes', 'extras'));
+  const en = require(path.join(APP, 'server', 'themes', 'en'));
   const styles = {};
-  registry.all().forEach(function (st) { styles[st.id] = { id: st.id, name: st.name, palette: st.palette(), extraCss: st.extraCss() }; });
+  registry.all().forEach(function (st) { styles[st.id] = { id: st.id, name: en.t(st.name), palette: st.palette(), extraCss: st.extraCss() }; });
+  const named = function (list) { return list.map(function (x) { return Object.assign({}, x, { name: en.t(x.name) }); }); };
   return {
     baseCss: fs.readFileSync(path.join(APP, 'public', 'css', 'dock.css'), 'utf8'),
     classic: CLASSIC,
     styles: styles,
-    presets: presets.themes(),
-    palettes: presets.all(),
-    tokens: palette.TOKENS,
-    fonts: fonts.FONTS,
+    presets: named(presets.themes()),
+    palettes: named(presets.all()),
+    tokens: palette.TOKENS.map(function (tk) { return Object.assign({}, tk, { label: en.t(tk.label), hint: en.t(tk.hint) }); }),
+    fonts: named(fonts.FONTS),
     limits: extras.LIMITS
   };
 }
