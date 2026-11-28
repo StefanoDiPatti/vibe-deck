@@ -108,7 +108,7 @@ A shorter, task-oriented recipe for an AI assistant (decision table, minimal exa
 
 ### First choice: a JSON widget
 
-If a shape (`value`, `bars`, `status`, `text`, `buttons`, `voice`, `list`, `slider`) and a source (`pc`, `static`, `http`,
+If a shape (`value`, `bars`, `status`, `text`, `buttons`, `voice`, `list`, `slider`, `canvas`) and a source (`pc`, `static`, `http`,
 `file`, `command`, or a connector `<plugin>.<name>` of the same plugin) are enough, write only
 `<plugin>/widgets/<name>.json` (see "JSON widgets" in the README and `app/schema/widget.schema.json`; examples in
 `app/official-plugins/pcinfo/`). No JS, no server code: it is checked by `tests/shapes.test.js` and by the configuration

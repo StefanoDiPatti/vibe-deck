@@ -39,11 +39,11 @@ const facade = require('../server/shapes');
 const { fieldsOf } = require('../server/shapes/fields');
 const template = require('../server/shapes/template');
 
-const EDITOR_TYPES = descriptors.PARAM_TYPES.concat(['rows', 'row', 'phrases']);
+const EDITOR_TYPES = descriptors.PARAM_TYPES.concat(['rows', 'row', 'phrases', 'canvas']);
 
 test('every shape is described for the editor, with known field types', function () {
   const c = catalog();
-  assert.deepStrictEqual(c.shapes.map(function (s) { return s.name; }).sort(), ['bars', 'buttons', 'list', 'slider', 'status', 'text', 'value', 'voice']);
+  assert.deepStrictEqual(c.shapes.map(function (s) { return s.name; }).sort(), ['bars', 'buttons', 'canvas', 'list', 'slider', 'status', 'text', 'value', 'voice']);
   c.shapes.forEach(function (s) {
     assert.ok(s.label && s.label !== s.name, s.name + ' has a label');
     assert.ok(s.description, s.name + ' has a description');
@@ -150,7 +150,7 @@ test('editor routes answer only to the control panel on this PC', async function
     const no = await fetch(base + '/api/control/catalog', { headers: { 'X-Dock-Token': 'CATALOG1' } });
     assert.strictEqual(no.status, 403);
     const yes = await (await fetch(base + '/api/control/catalog', { headers: { 'x-dock-control': '1' } })).json();
-    assert.ok(yes.ok && yes.data.shapes.length === 8);
+    assert.ok(yes.ok && yes.data.shapes.length === 9);
     const prev = await (await fetch(base + '/api/control/shapes/preview', {
       method: 'POST', headers: { 'x-dock-control': '1', 'Content-Type': 'application/json' },
       body: JSON.stringify({ plugin: 'kit', def: { name: 'T', shape: 'text', show: { text: 'ciao' } } })

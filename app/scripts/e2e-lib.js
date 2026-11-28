@@ -76,8 +76,8 @@ class Cdp {
     if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
     return r.result.value;
   }
-  async screenshot(file) {
-    const shot = await this.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  async screenshot(file, clip) {
+    const shot = await this.send('Page.captureScreenshot', Object.assign({ format: 'png', captureBeyondViewport: !!clip }, clip ? { clip: { x: clip.x, y: clip.y, width: clip.width, height: clip.height, scale: 1 } } : {}));
     fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
     return file;
   }

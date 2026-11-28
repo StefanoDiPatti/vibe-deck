@@ -33,8 +33,8 @@
     "icon": { "type": "string", "description": "Icon name (see the README)." },
     "platforms": { "type": "array", "items": { "enum": ["windows", "linux"] }, "minItems": 1 },
     "shape": {
-      "enum": ["value", "bars", "status", "text", "buttons", "voice", "list", "slider"],
-      "description": "value = big number; bars = rows with bars; status = dot + text; text = free text; buttons = grid of buttons; voice = voice commands and dictation; list = rows from a list in the data; slider = a value to drag (needs set)."
+      "enum": ["value", "bars", "status", "text", "buttons", "voice", "list", "slider", "canvas"],
+      "description": "value = big number; bars = rows with bars; status = dot + text; text = free text; buttons = grid of buttons; voice = voice commands and dictation; list = rows from a list in the data; slider = a value to drag (needs set); canvas = text, number, icon and bar pieces placed freely on a grid (show.cols, show.lines, show.pieces)."
     },
     "source": {
       "type": "object",
@@ -89,7 +89,34 @@
         "max": { "type": "number", "description": "list: rows shown (1-50, default 20). slider: maximum value." },
         "empty": { "type": "string", "description": "list: text when there are no rows." },
         "min": { "type": "number", "description": "slider: minimum value." },
-        "step": { "type": "number", "description": "slider: step." }
+        "step": { "type": "number", "description": "slider: step." },
+        "cols": { "type": "integer", "minimum": 2, "maximum": 12, "description": "canvas: columns of the grid (default 6)." },
+        "lines": { "type": "integer", "minimum": 2, "maximum": 8, "description": "canvas: rows of the grid (default 4)." },
+        "pieces": {
+          "type": "array",
+          "maxItems": 24,
+          "description": "canvas: the pieces on the grid.",
+          "items": {
+            "type": "object",
+            "required": ["kind", "x", "y", "w", "h"],
+            "properties": {
+              "kind": { "enum": ["text", "value", "icon", "bar"] },
+              "x": { "type": "integer", "minimum": 0 },
+              "y": { "type": "integer", "minimum": 0 },
+              "w": { "type": "integer", "minimum": 1 },
+              "h": { "type": "integer", "minimum": 1 },
+              "text": { "$ref": "#/definitions/template", "description": "kind text." },
+              "value": { "$ref": "#/definitions/template", "description": "kind value." },
+              "unit": { "$ref": "#/definitions/template", "description": "kind value." },
+              "icon": { "$ref": "#/definitions/template", "description": "kind icon." },
+              "bar": { "$ref": "#/definitions/template", "description": "kind bar: 0-100." },
+              "warn": { "type": "number" },
+              "hot": { "type": "number" },
+              "size": { "enum": ["s", "m", "l"] },
+              "align": { "enum": ["left", "center", "right"] }
+            }
+          }
+        }
       }
     },
     "tap": { "$ref": "#/definitions/action", "description": "Action on tap. In a list it runs for the tapped row ({{item.field}})." },

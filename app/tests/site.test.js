@@ -13,7 +13,7 @@ test('the site build has the pages, the editor catalog, the official plugins and
     'preview/index.html', 'preview/js/shapes.js', 'preview/css/dock.css', 'preview/css/themes/neon.css', 'data/catalog.json', 'data/official.json']
     .forEach(function (f) { assert.ok(fs.existsSync(path.join(dir, f)), f); });
   const catalog = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'catalog.json'), 'utf8'));
-  assert.strictEqual(catalog.shapes.length, 8);
+  assert.strictEqual(catalog.shapes.length, 9);
   assert.ok(catalog.sources.some(function (s) { return s.type === 'pc' && s.fields.length > 5; }));
   const official = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'official.json'), 'utf8')).plugins;
   const packs = official.filter(function (p) { return p.type === 'pack'; });

@@ -23,6 +23,21 @@ function dnd(cdp, from, to) {
   return cdp.eval('(function(){var s=document.querySelector(' + JSON.stringify(from) + '),d=document.querySelector(' + JSON.stringify(to) + ');if(!s||!d)return false;var dt=new DataTransfer();var ev=function(n,t){t.dispatchEvent(new DragEvent(n,{bubbles:true,cancelable:true,dataTransfer:dt}));};ev("dragstart",s);ev("dragenter",d);ev("dragover",d);ev("drop",d);ev("dragend",s);return true;})()');
 }
 
+async function mouseDrag(cdp, x1, y1, x2, y2) {
+  const send = function (type, x, y, buttons) { return cdp.send('Input.dispatchMouseEvent', { type: type, x: x, y: y, button: 'left', buttons: buttons, clickCount: 1 }); };
+  await send('mouseMoved', x1, y1, 0);
+  await send('mousePressed', x1, y1, 1);
+  for (let i = 1; i <= 8; i++) { await sleep(20); await send('mouseMoved', x1 + (x2 - x1) * i / 8, y1 + (y2 - y1) * i / 8, 1); }
+  await send('mouseReleased', x2, y2, 0);
+  await sleep(150);
+}
+
+function pieceBox(cdp, i, handle) {
+  return cdp.eval('(function(){var n=document.querySelector(\'.cv-piece[data-i="' + i + '"]' + (handle ? ' .cv-rs' : '') + '\');if(!n)return null;n.scrollIntoView({block:"center",behavior:"instant"});var b=n.getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height};})()');
+}
+
+const pieces = (cdp) => cdp.eval('JSON.parse(document.getElementById("ed-json").value).show.pieces');
+
 function frame(cdp, expr) {
   return cdp.eval('(function(){var d=document.getElementById("ed-frame").contentDocument;if(!d)return null;' + expr + '})()');
 }
@@ -41,10 +56,10 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__errors=window.__errors||[];window.addEventListener("error",function(e){window.__errors.push(e.message);});window.addEventListener("unhandledrejection",function(e){window.__errors.push(String(e.reason));});window.__opened=[];window.open=function(u){window.__opened.push(u);return null;};window.confirm=function(){return true;};' });
     await cdp.send('Page.navigate', { url: SITE_URL + '/create.html' });
-    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===8'); }, 20000, 'editor');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9'); }, 20000, 'editor');
     await cdp.eval('localStorage.clear();localStorage.setItem("vd-panel",' + JSON.stringify(s.base) + ');true');
     await cdp.send('Page.reload');
-    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===8'); }, 20000, 'editor');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9'); }, 20000, 'editor');
 
     report.group('Sito: widget numero con i dati del PC');
     const noName = await waitFor(function () { return cdp.eval('/PROBLEM/.test(document.getElementById("ed-state").textContent)&&document.getElementById("fin-local").disabled'); }, 5000, 'problema').catch(function () { return false; });
@@ -112,7 +127,7 @@ async function main() {
 
     report.group('Sito: fonte da internet, bozza e link condiviso');
     await cdp.send('Page.navigate', { url: SITE_URL + '/create.html' });
-    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===8'); }, 20000, 'editor');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9'); }, 20000, 'editor');
     report.check('la bozza resta dopo aver ricaricato', (await cdp.eval('document.querySelector(' + JSON.stringify(field('name')) + ').value')) === 'Mia CPU');
     await hand.click('.ed-shape[data-shape="text"]');
     await hand.choose('[data-ed="source"]', 'http');
@@ -136,7 +151,7 @@ async function main() {
     report.group('Sito: trascinare pezzi sul widget');
     await cdp.eval('localStorage.removeItem("vd-draft");true');
     await cdp.send('Page.navigate', { url: SITE_URL + '/create.html' });
-    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===8&&document.querySelectorAll("#ed-slots .ed-slot").length>=3'); }, 20000, 'editor nuovo');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9&&document.querySelectorAll("#ed-slots .ed-slot").length>=3'); }, 20000, 'editor nuovo');
     report.check('tre colonne: pezzi, anteprima con slot, proprietà', await cdp.eval('!!document.querySelector(".ed-palette")&&!!document.querySelector(".ed-stage #ed-slots")&&!!document.querySelector(".ed-props #ed-show")'));
     report.check('i pezzi si possono trascinare (forme, dati, azioni)', await cdp.eval('document.querySelector(".ed-shape").draggable&&document.querySelector("#ed-fields .ed-chip").draggable&&document.querySelector("#ed-palette-actions .ed-act").draggable'));
     await dnd(cdp, '#ed-fields .ed-chip', '[data-slot="show.value"]');
@@ -173,10 +188,68 @@ async function main() {
       await cdp.screenshot(path.join(OUT, 'editor-canvas-' + z[0] + '.png'));
     }
 
+    report.group('Sito: tela libera con pezzi spostabili');
+    await hand.click('.ed-shape[data-shape="canvas"]');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll(".cv-piece").length===2'); }, 8000, 'tela');
+    report.check('"Tela libera" è tra le forme e parte con due pezzi sulla griglia', await cdp.eval('document.querySelectorAll(".cv-cell").length===24&&document.querySelectorAll(".cv-piece").length===2'));
+    await hand.click('.cv-tools button:nth-child(4)');
+    report.check('"+ Bar" aggiunge un pezzo nel primo posto libero, senza sovrapporsi', await waitFor(async function () { const p = await pieces(cdp); return p.length === 3 && p[2].kind === 'bar'; }, 4000, 'barra').then(function () { return true; }, function () { return false; }));
+    const all = await pieces(cdp);
+    const overlap = all.some(function (a, i) { return all.some(function (b, j) { return i < j && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }); });
+    report.check('i pezzi nuovi non si sovrappongono agli altri', !overlap, JSON.stringify(all));
+    const fromBox = await pieceBox(cdp, 2, false);
+    const cell = await cdp.eval('(function(){var b=document.querySelector(".cv-cell").getBoundingClientRect();return {w:b.width,h:b.height};})()');
+    await mouseDrag(cdp, fromBox.x + 20, fromBox.y + 10, fromBox.x + 20 + cell.w * 1.1, fromBox.y + 10);
+    const shifted = await pieces(cdp);
+    report.check('trascinare un pezzo col mouse lo sposta di una cella', shifted[2].x === all[2].x + 1 && shifted[2].y === all[2].y, JSON.stringify([all[2], shifted[2]]));
+    const handle = await pieceBox(cdp, 0, true);
+    await mouseDrag(cdp, handle.x + 4, handle.y + 4, handle.x + 4 + cell.w * 1.2, handle.y + 4 + cell.h * 0.2);
+    const grown = await pieces(cdp);
+    report.check('trascinare l\'angolo lo ridimensiona (anche verso il bordo, senza uscire dalla tela)', grown[0].w > shifted[0].w && grown[0].x + grown[0].w <= 6, JSON.stringify([shifted[0], grown[0]]));
+    await cdp.eval('document.querySelector(\'.cv-piece[data-i="1"]\').focus();true');
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await sleep(200);
+    const keyed = await pieces(cdp);
+    report.check('con la tastiera le frecce spostano il pezzo', keyed[1].x === grown[1].x + 1, JSON.stringify([grown[1], keyed[1]]));
+    await dnd(cdp, '#ed-fields .ed-chip', '.cv-piece[data-i="0"]');
+    const filled = await waitFor(async function () { const p = await pieces(cdp); return /^\{\{.+\}\}$/.test(p[0].text) ? true : false; }, 4000, 'dato').then(function () { return true; }, function () { return false; });
+    report.check('un dato trascinato su un pezzo riempie il suo testo', filled);
+    await hand.click('.cv-piece[data-i="2"]');
+    report.check('toccare un pezzo mostra le sue proprietà', await cdp.eval('/Bar/.test(document.querySelector(".cv-props .ed-item-head").textContent)&&!!document.querySelector(\'.cv-props [data-path="show.pieces.2.bar"]\')'));
+    await hand.fill('.cv-props [data-path="show.pieces.2.bar"] input', '{{cpu.usage}}');
+    await sleep(900);
+    const viewed = await waitFor(function () { return frame(cdp, 'return d.querySelectorAll(".sh-piece").length===3&&d.querySelectorAll(".sh-pbar").length===1;'); }, 8000, 'anteprima tela').then(function () { return true; }, function () { return false; });
+    report.check('l\'anteprima disegna la tela con i tre pezzi', viewed);
+    await sleep(300);
+    await cdp.eval('document.getElementById("ed-frame").scrollIntoView({block:"center"});true');
+    await cdp.screenshot(path.join(OUT, 'editor-tela-libera.png'));
+    const fbox = await cdp.eval('(function(){var b=document.getElementById("ed-frame").getBoundingClientRect();return {x:b.left+window.scrollX,y:b.top+window.scrollY,width:b.width,height:b.height};})()');
+    await cdp.screenshot(path.join(OUT, 'editor-tela-libera-anteprima.png'), fbox);
+    await cdp.eval('window.scrollTo(0,0);true');
+    await sleep(300);
+    await cdp.eval('(function(){var n=document.querySelector(\'[data-path="show.cols"] input\');n.value="3";n.dispatchEvent(new Event("input",{bubbles:true}));return true;})()');
+    const clamped = await waitFor(async function () { const p = await pieces(cdp); return p.every(function (q) { return q.x + q.w <= 3; }); }, 4000, 'riduzione').then(function () { return true; }, function () { return false; });
+    report.check('riducendo le colonne i pezzi rientrano nella tela', clamped && await cdp.eval('document.querySelectorAll(".cv-cell").length===12'), JSON.stringify(await pieces(cdp)));
+    await hand.click('.cv-piece[data-i="2"]');
+    await hand.click('.cv-props .ibtn.rm');
+    report.check('la X nelle proprietà toglie il pezzo', await waitFor(async function () { return (await pieces(cdp)).length === 2; }, 4000, 'rimuovi').then(function () { return true; }, function () { return false; }));
+    await sleep(1000);
+    for (const z of [['tablet', 1024, 600, 1, false], ['phone-land', 844, 390, 2, true]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: z[1], height: z[2], deviceScaleFactor: z[3], mobile: z[4] });
+      await cdp.send('Page.reload');
+      await waitFor(function () { return cdp.eval('document.querySelectorAll(".cv-piece").length===2'); }, 20000, 'tela ' + z[0]);
+      report.check('la tela non crea scorrimento orizzontale sul ' + z[0], await cdp.eval('document.documentElement.scrollWidth<=window.innerWidth+1&&document.querySelector(".cv-board").getBoundingClientRect().right<=window.innerWidth'));
+      await cdp.screenshot(path.join(OUT, 'editor-tela-libera-' + z[0] + '.png'));
+    }
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Page.reload');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9'); }, 20000, 'editor');
+
     report.group('Sito: telefono');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await cdp.send('Page.reload');
-    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===8'); }, 20000, 'editor');
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#ed-shapes .ed-shape").length===9'); }, 20000, 'editor');
     report.check('niente scorrimento orizzontale', await cdp.eval('document.documentElement.scrollWidth<=window.innerWidth+1'));
     await cdp.screenshot(path.join(OUT, 'editor-sito-telefono.png'));
 
