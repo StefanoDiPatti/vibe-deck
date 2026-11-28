@@ -47,7 +47,8 @@
     'Su questo sistema non è supportato': 'Not supported on this system',
     'Classico': 'Classic', 'Neo-brutalista': 'Neo-brutalist', 'Lingua': 'Language',
     'Impostazioni': 'Settings', 'Aggiorna': 'Refresh', 'Sempre attivo': 'Always on',
-    'Niente schermata con l\'ora per il risparmio energetico.': 'No power-saving clock screen.'
+    'Niente schermata con l\'ora per il risparmio energetico.': 'No power-saving clock screen.',
+    'Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.': 'Switches to the right page by itself: MUSIC when a song starts, HOME after a while without touching.'
   });
 
   I18n.add({
