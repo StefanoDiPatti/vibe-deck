@@ -130,7 +130,7 @@
     'Sul PC': 'On the PC',
     'Scrivi il primo messaggio: la sessione si apre nell\'app sul PC, nella stessa cartella delle altre di questa sezione.': 'Write the first message: the session opens in the app on the PC, in the same folder as the others in this section.',
     'Qui ci sono le chat fatte dal tablet. Quelle di claude.ai e dell\'app restano sul tuo account e non sono leggibili dal PC.': 'Here are the chats made from the tablet. Those from claude.ai and the app stay in your account and cannot be read from the PC.',
-    'pronto': 'done', 'tocca per riattivare': 'tap to wake up', '(nessun output)': '(no output)', 'il PC': 'the PC', 'ora': 'now', 'ieri': 'yesterday',
+    'pronto': 'done', 'tocca per riattivare': 'tap to wake up', 'Server spento · si riattiva da solo': 'Server off · wakes up on its own', '(nessun output)': '(no output)', 'il PC': 'the PC', 'ora': 'now', 'ieri': 'yesterday',
     'Widget già esistente:': 'Widget already exists:', 'Mute inviato a Discord (scorciatoia)': 'Mute sent to Discord (shortcut)',
     'Silenzia inviato a Discord (scorciatoia)': 'Deafen sent to Discord (shortcut)'
   });

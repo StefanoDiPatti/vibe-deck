@@ -483,12 +483,14 @@
         if (err.status === 401) return;
         var wait = BACKOFF[Math.min(app.failures, BACKOFF.length - 1)];
         app.failures++;
+        outageFail();
         if (app.failures >= 2) setOnline(false, wait);
         if (app.failures >= 3) showOffline(true, wait, function () { app.failures = 2; poll(); });
         app.pollTimer = setTimeout(poll, wait);
         return;
       }
       app.failures = 0;
+      outageOk();
       app.state = s;
       if (s.events && s.events.length) handleEvents(s.events);
       if (s.evSeq !== undefined) {
@@ -577,9 +579,43 @@
     D.removeClass(saver, 'hidden');
     paintSaver();
   }
+  var OUTAGE_HOLD_MS = 60000;
+  var outage = { since: 0, standby: false, hold: 0 };
+  function standbyHint(on) {
+    D.setText(saver.lastChild, I18n.t(on ? 'Server spento · si riattiva da solo' : 'tocca per riattivare'));
+  }
+  function exitFullScreen() {
+    var out = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    try { if (out && (document.fullscreenElement || document.webkitFullscreenElement)) out.call(document); } catch (e) { }
+  }
+  function enterStandby() {
+    outage.standby = true;
+    exitFullScreen();
+    closeSettings();
+    standbyHint(true);
+    sleepNow();
+  }
+  function leaveStandby() {
+    outage.standby = false;
+    standbyHint(false);
+    wakeUp();
+  }
+  function outageFail() {
+    var now = new Date().getTime();
+    if (!outage.since) outage.since = now;
+    var cfg = app.cfg && app.cfg.power;
+    var sec = cfg && cfg.offlineStandbySec !== undefined ? cfg.offlineStandbySec : 45;
+    if (sec > 0 && !outage.standby && now >= outage.hold && now - outage.since >= sec * 1000) enterStandby();
+  }
+  function outageOk() {
+    outage.since = 0;
+    outage.hold = 0;
+    if (outage.standby) leaveStandby();
+  }
   function wakeUp(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     if (D.power.state() !== 'asleep') return;
+    if (outage.standby && e) { outage.standby = false; outage.hold = new Date().getTime() + OUTAGE_HOLD_MS; standbyHint(false); }
     D.addClass(saver, 'waking');
     D.power.wake();
     setTimeout(function () { D.addClass(saver, 'hidden'); D.removeClass(saver, 'waking'); }, 700);
@@ -599,11 +635,13 @@
       if (err) {
         if (err.status === 401) return;
         setOnline(false, 4000);
+        outageFail();
         showOffline(true, 4000, loadConfig);
         clearTimeout(app.cfgTimer);
         app.cfgTimer = setTimeout(loadConfig, 4000);
         return;
       }
+      outageOk();
       var first = !app.cfg;
       app.cfg = cfg;
       injectDraft();
