@@ -59,4 +59,31 @@ function find(id, mode) {
   return p ? (mode === 'light' ? p.light : p.dark) : null;
 }
 
-module.exports = { all: all, find: find, EXTRA: EXTRA };
+const COMBOS = [
+  { id: 'aurora', name: 'Aurora', base: 'style-neon', mode: 'dark', font: { id: 'condensed' }, gradient: { to: '#2a1446', angle: 'diagonal', amount: 100 } },
+  { id: 'oceano', name: 'Oceano', base: 'nord', mode: 'dark', gradient: { to: '#0f3b57', angle: 'down', amount: 100 } },
+  { id: 'tramonto-sfumato', name: 'Tramonto sfumato', base: 'sunset', mode: 'dark', gradient: { to: '#5b1e3d', angle: 'down', amount: 100 } },
+  { id: 'foresta-notte', name: 'Foresta di notte', base: 'forest', mode: 'dark', font: { id: 'light' }, gradient: { to: '#1c3a2a', angle: 'diagonal', amount: 100 } },
+  { id: 'libro', name: 'Libro', base: 'paper', mode: 'light', font: { id: 'serif' } },
+  {
+    id: 'terminale', name: 'Terminale', font: { id: 'mono' },
+    palette: { bg: '#000000', surface: '#07120a', raised: '#0d1f12', line: '#14532d', text: '#4ade80', muted: '#2f9e5b', accent: '#22c55e', ok: '#4ade80', warn: '#facc15', err: '#f87171' }
+  }
+];
+
+function themes() {
+  const out = all().map(function (p) {
+    return { id: p.id, name: p.name, style: p.style || 'classic', palette: copy(p.dark), light: copy(p.light) };
+  });
+  COMBOS.forEach(function (c) {
+    const pal = c.palette || find(c.base, c.mode);
+    const base = all().filter(function (x) { return x.id === c.base; })[0];
+    const item = { id: c.id, name: c.name, style: (base && base.style) || 'classic', palette: copy(pal) };
+    if (c.font) item.font = Object.assign({}, c.font);
+    if (c.gradient) item.gradient = Object.assign({}, c.gradient);
+    out.push(item);
+  });
+  return out;
+}
+
+module.exports = { all: all, find: find, themes: themes, EXTRA: EXTRA, COMBOS: COMBOS };
