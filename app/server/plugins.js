@@ -1,4 +1,6 @@
 const policy = require('./plugin-policy');
+const { IssueFactory, IssueList } = require('./plugin-issues');
+const { ModuleShape, PluginDescriptor } = require('./plugin-descriptor');
 const fs = require('fs');
 const path = require('path');
 const paths = require('./paths');
@@ -244,22 +246,28 @@ function context(name) {
   };
 }
 
+function fault(p, stage, message) {
+  p.issues.push(IssueFactory.note(p.name, stage, message, 'error'));
+  p.error = message;
+  log.error('plugin', p.name + ': ' + message);
+}
+
 function load() {
   if (loaded) return loaded;
   loaded = {};
   names().forEach(function (name) {
     const dir = dirOf(name);
-    const p = { name: name, dir: dir, module: null, error: '', actions: [] };
+    const p = { name: name, dir: dir, module: null, error: '', actions: [], issues: [] };
     loaded[name] = p;
     const main = path.join(dir, 'index.js');
     if (!fs.existsSync(main)) return;
     try {
       const m = require(main);
       p.module = m && typeof m === 'object' ? m : {};
+      p.issues = new ModuleShape(name, m).check();
       log.info('plugin', name + ' caricato');
     } catch (e) {
-      p.error = 'index.js non caricato: ' + e.message;
-      log.error('plugin', name + ': ' + p.error);
+      fault(p, 'load', 'index.js non caricato: ' + e.message);
     }
   });
   return loaded;
@@ -327,8 +335,7 @@ function mountControl(app, express, guard) {
       m.control.routes(router, context(n));
       app.use('/api/control/' + n, guard, router);
     } catch (e) {
-      load()[n].error = 'rotte del pannello non registrate: ' + e.message;
-      log.error('plugin', n + ': ' + load()[n].error);
+      fault(load()[n], 'control', 'rotte del pannello non registrate: ' + e.message);
     }
   });
 }
@@ -373,8 +380,7 @@ function mountRoutes(app, express) {
         p.module.publicRoutes(open, context(name));
         app.use('/plugins-public/' + name, open);
       } catch (e) {
-        p.error = 'rotte pubbliche non registrate: ' + e.message;
-        log.error('plugin', name + ': ' + p.error);
+        fault(p, 'routes', 'rotte pubbliche non registrate: ' + e.message);
       }
     }
     if (typeof p.module.routes !== 'function') return;
@@ -383,8 +389,7 @@ function mountRoutes(app, express) {
       p.module.routes(router, context(name));
       app.use('/api/plugins/' + name, router);
     } catch (e) {
-      p.error = 'rotte non registrate: ' + e.message;
-      log.error('plugin', name + ': ' + p.error);
+      fault(p, 'routes', 'rotte non registrate: ' + e.message);
     }
   });
 }
@@ -561,10 +566,12 @@ function info() {
     const count = function (sub) { try { return fs.readdirSync(path.join(dir, sub)).filter(function (f) { return /\.json$/i.test(f); }).length; } catch (e) { return 0; } };
     const codeDesc = (p.module && typeof p.module.description === 'string') ? p.module.description : '';
     const hasCode = fs.existsSync(path.join(dir, 'index.js'));
-    const problems = m.problems.slice().concat(policy.describe(entry.policy || []));
-    if (m.type === 'pack') problems.push.apply(problems, packProblems(entry, cat));
-    if (p.error) problems.push(p.error);
-    else if (entry.active && hasCode && !all[name]) problems.push('riavvia la dock per caricare il codice');
+    const issues = new IssueList(m.problems.map(function (t) { return IssueFactory.fromManifest(name, t); }));
+    issues.addAll((entry.policy || []).map(function (x) { return IssueFactory.fromPolicy(name, x); }));
+    if (m.type === 'pack') issues.addAll(packProblems(entry, cat).map(function (t) { return IssueFactory.fromPack(name, t); }));
+    if (p.issues && p.issues.length) issues.addAll(p.issues);
+    if (!p.error && entry.active && hasCode && !all[name]) issues.add(IssueFactory.note(name, 'load', 'riavvia la dock per caricare il codice', 'warning'));
+    const descriptor = PluginDescriptor.build({ manifest: Object.assign({ id: name }, m), dir: dir, module: p.module, official: entry.official, issues: issues.items });
     return {
       name: name,
       title: m.name,
@@ -577,7 +584,9 @@ function info() {
       active: entry.active,
       inactiveReason: entry.reason,
       description: m.description || codeDesc,
-      error: problems.join('; '),
+      error: issues.plain().join('; '),
+      issues: issues.items,
+      descriptor: descriptor.toJSON(),
       actions: p.actions.slice(),
       widgets: Object.keys(w).filter(function (k) { return w[k] === name; }),
       icons: Object.keys(ic).filter(function (k) { return ic[k] === name; }),

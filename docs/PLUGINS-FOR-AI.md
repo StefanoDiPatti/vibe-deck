@@ -292,8 +292,11 @@ These checks are static: they catch mistakes, not a determined attacker. A plugi
 ```bash
 cd app
 npm run new:widget -- myplugin
+npm run plugin:check -- ../plugins/myplugin
 npm test
 npm run e2e
 ```
+
+`npm run plugin:check -- <folder>` is the one command that verifies a plugin before anyone installs it. It prints what the plugin provides (widgets, pages, actions, sources, hooks, routes, scripts), its permissions, and every problem in **one format**: `[stage/rule] file: message`, where the stage is `manifest`, `policy`, `pack`, `shape`, `load`, `routes`, `control` or `install`. Exit code `0` = ready (warnings allowed), `1` = errors, `2` = wrong usage. Add `--json` to get the descriptor and the issues as JSON (easy for an assistant to read), `--load` to also run `index.js` and check the shape of what it exports (it runs the plugin code: only for your own plugin), `--official` for plugins inside `app/official-plugins/`.
 
 `npm test` includes the configuration check that validates every widget, source and action. The control panel also lists problems per plugin (card *Pulsanti e nuove pagine*, section *Plugin*).
