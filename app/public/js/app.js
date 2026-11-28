@@ -471,8 +471,27 @@
       if (s.version !== app.version || (s.themesV && app.cfg && s.themesV !== app.cfg.themesV)) { loadConfig(); return; }
       if (app.page && stage.clientWidth + 'x' + stage.clientHeight !== app.lastSize) layout();
       paintTiles(s);
+      smartTick(s);
       schedulePoll();
     }, 6000);
+  }
+
+  var smart = { playing: false, want: '' };
+  var SMART_IDLE_MS = 15000, SMART_HOME_MS = 120000;
+  function smartTick(s) {
+    if (!D.store.get('smart', false) || !app.cfg || !app.page) return;
+    var playing = !!(s.media && s.media.active && String(s.media.status || '').toLowerCase() === 'playing');
+    if (playing !== smart.playing) { smart.playing = playing; smart.want = playing ? 'media' : 'home'; }
+    var idle = new Date().getTime() - D.power.lastInput();
+    var home = app.cfg.dock.home;
+    if (!smart.want && !playing && idle > SMART_HOME_MS && app.page.id !== home) smart.want = 'home';
+    if (!smart.want || idle < SMART_IDLE_MS) return;
+    var target = smart.want === 'home' ? home : smart.want;
+    var fromMusic = smart.want === 'home' && smart.playing === false && app.page.id === 'media';
+    var forced = smart.want === 'home' && idle > SMART_HOME_MS;
+    smart.want = '';
+    if (target === home && !fromMusic && !forced) return;
+    if (findPage(target) && app.page.id !== target) showPage(target);
   }
 
   function powerCfg() {
@@ -780,15 +799,30 @@
     html += '<div class="theme-h set-h2">SCHERMO</div>' +
       '<div class="theme-opt set-awake' + (D.store.get('awake', false) ? ' on' : '') + '" data-awake="1">' + 'Sempre attivo' + '<span class="set-tog"><i></i></span></div>' +
       '<div class="set-desc">Niente schermata con l\'ora per il risparmio energetico.</div>' +
+      '<div class="theme-opt set-awake set-smart' + (D.store.get('smart', false) ? ' on' : '') + '" data-smart="1">' + 'Smart Stack' + '<span class="set-tog"><i></i></span></div>' +
+      '<div class="set-desc">Passa da solo alla pagina giusta: MUSICA quando parte un brano, HOME dopo un po\' che non tocchi.</div>' +
       '<div class="theme-opt set-full" data-full="1">' + Icons.html('fullscreen') + 'Schermo intero</div>';
     setMenu.innerHTML = html + '</div></div>';
     document.body.appendChild(setMenu);
     var lst = setMenu.querySelector('.set-themes');
+    var col2 = setMenu.querySelector('.set-col2');
+    if (col2) {
+      D.addClass(col2, 'scroll');
+      col2.style.maxHeight = Math.max(120, viewport().h - setMenu.firstChild.offsetTop - 24) + 'px';
+    }
     if (lst) lst.style.maxHeight = Math.max(120, Math.min(344, viewport().h - setMenu.firstChild.offsetTop - lst.offsetTop - 24)) + 'px';
     D.bindTap(setMenu, {
       scrollable: true,
       onTap: function (t) {
         if (D.closestAttr(t, 'data-full', setMenu)) { closeSettings(); fullScreen(); return; }
+        var sm = D.closestAttr(t, 'data-smart', setMenu);
+        if (sm) {
+          var smOn = !D.store.get('smart', false);
+          D.store.set('smart', smOn);
+          smart.want = '';
+          if (smOn) D.addClass(sm, 'on'); else D.removeClass(sm, 'on');
+          return;
+        }
         var aw = D.closestAttr(t, 'data-awake', setMenu);
         if (aw) {
           var on = !D.store.get('awake', false);

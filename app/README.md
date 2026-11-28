@@ -82,6 +82,8 @@ At the top right you see the PC network (Wi-Fi name and signal, or Ethernet), do
 
 **Swipe** left or right on the page to go to the next or previous page of the bottom bar (on a phone held in portrait, swipe along the rotated page). Swipes that start on a slider, a text field or something you can drag do not change the page; at the first and last page the page bounces.
 
+**Smart Stack** (gear menu → *Smart Stack*, off by default, remembered on each device): the tablet moves to the right page by itself. When a song starts playing it opens **MUSIC**; when the music stops while you are on MUSIC it goes back to **HOME**; after two minutes without a touch it goes back to HOME from any page. It never moves within 15 seconds of your last touch, so it does not steal the screen while you are using it. Code: `smartTick` in `public/js/app.js`.
+
 Buttons with an orange bar at the bottom (e.g. LOCK) must be **held** for about 1 second.
 Volume and undo buttons repeat while you hold them.
 
