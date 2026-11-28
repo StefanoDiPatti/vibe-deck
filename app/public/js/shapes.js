@@ -261,7 +261,7 @@ var Shapes = (function () {
         var iconSize = clampNum(Math.min(inner - labelH - 14, cwPx * 0.4), 0, 40);
         var flat = iconSize < 16;
         cells[i].node.style.fontSize = fs + 'px';
-        cells[i].node.className = 'sh-btn' + (flat ? ' flat' : '');
+        D.toggleClass(cells[i].node, 'flat', flat);
         cells[i].node.style.paddingTop = flat ? '' : Math.max(0, Math.round((inner - iconSize - labelH - 4) / 2)) + 'px';
         var svg = cells[i].node.getElementsByTagName('svg')[0];
         if (svg && !flat) { svg.style.width = svg.style.height = iconSize + 'px'; }
