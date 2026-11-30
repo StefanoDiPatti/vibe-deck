@@ -125,8 +125,7 @@
     .add('claude', 'Claude')
     .add('auto', 'Automazioni')
     .add('plugins', 'Plugin')
-    .add('themes', 'Temi')
-    .add('connect', 'Collega');
+    .add('themes', 'Temi');
 
   function boot() {
     const router = new SectionRouter(registry, document.getElementById('sections'), document.querySelector('main'));
