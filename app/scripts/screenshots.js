@@ -15,7 +15,9 @@ const SHOTS = [
   ['tablet-github-brutal-en.png', '/?shot=1&page=github&theme=brutal&lang=en', 1280, 800],
   ['pannello-neon.png', '/control?shot=1&theme=neon', 1280, 1250],
   ['pannello-brutal.png', '/control?shot=1&theme=brutal', 1280, 1250],
-  ['pannello-material.png', '/control?shot=1&theme=material', 1280, 1250]
+  ['pannello-material.png', '/control?shot=1&theme=material', 1280, 1250],
+  ['pannello-temi.png', '/control?shot=1&theme=neon#themes', 1280, 700],
+  ['pannello-plugin.png', '/control?shot=1&theme=neon#plugins', 1280, 900]
 ];
 
 function findBrowser() {
