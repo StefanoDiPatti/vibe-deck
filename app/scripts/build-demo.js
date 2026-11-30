@@ -16,6 +16,24 @@ const HOME = {
   ]
 };
 
+const STYLES = ['material', 'neon', 'brutal'];
+const ART = 'demo-art.svg';
+const TABS = ['main', 'media', 'apps', 'audio', 'claude', 'github', 'discord'];
+const CALLS = [
+  '/api/plugins/audio', '/api/plugins/claude/desktop', '/api/plugins/claude/desktop/session?id=local_demo2', '/api/plugins/claude/usage',
+  '/api/plugins/claude/chats', '/api/plugins/claude/info', '/api/plugins/github', '/api/plugins/discord/state', '/api/plugins/discord/guilds',
+  '/api/plugins/discord/channels?guild=g1', '/api/plugins/todo'
+];
+
+function showcase(data) {
+  const cfg = data['/api/config'] && data['/api/config'].data;
+  if (!cfg || !cfg.dock) return data;
+  cfg.themes = [];
+  cfg.dock.pages.forEach(function (p) { p.tab = TABS.indexOf(p.id) >= 0; });
+  cfg.dock.pages.sort(function (a, b) { return (TABS.indexOf(a.id) + 1 || 99) - (TABS.indexOf(b.id) + 1 || 99); });
+  return data;
+}
+
 function freePort() {
   return new Promise(function (resolve, reject) {
     const s = net.createServer();
@@ -72,7 +90,8 @@ async function snapshot(base) {
     (p.tiles || []).forEach(function (t) { if (t.widget === 'shape' && t.def) keys[t.def] = true; });
   });
   for (const k of Object.keys(keys)) await grab('/api/shapes/' + k);
-  return data;
+  for (const url of CALLS) await grab(url);
+  return showcase(data);
 }
 
 async function build(target) {
@@ -91,13 +110,15 @@ async function build(target) {
     const html = (await get(base, '/')).buffer.toString('utf8');
     const queue = assetsIn(html, '/index.html');
     const seen = {};
+    STYLES.forEach(function (st) { queue.push('css/themes/' + st + '.css', 'plugins-theme/' + st + '.css'); });
+    save(out, ART, (await get(base, '/api/media/art')).buffer);
     while (queue.length) {
       const url = '/' + queue.shift().replace(/^\/+/, '');
       if (seen[url] || /^\/(?:api|control)\//.test(url)) continue;
       seen[url] = true;
       const r = await get(base, url);
       if (r.status !== 200) continue;
-      save(out, url, r.buffer);
+      save(out, url, url === '/js/widgets.js' ? Buffer.from(r.buffer.toString('utf8').replace('/api/media/art?k=', ART + '?k=')) : r.buffer);
       if (/css|javascript/.test(r.type) || /\.(?:css|js)$/.test(url)) assetsIn(r.buffer.toString('utf8'), url).forEach(function (a) { queue.push(a); });
     }
     const shim = fs.readFileSync(SHIM, 'utf8');

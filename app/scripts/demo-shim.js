@@ -5,6 +5,7 @@
 
   try {
     window.localStorage.setItem('dock:token', JSON.stringify('DEMO1234'));
+    if (!window.localStorage.getItem('dock:lang')) window.localStorage.setItem('dock:lang', '"en"');
   } catch (e) { }
 
   function answer(method, url) {
