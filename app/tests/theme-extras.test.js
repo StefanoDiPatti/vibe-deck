@@ -150,3 +150,16 @@ test('sito: ogni nome di stile, preset, font e colore ha la sua traduzione ingle
   assert.strictEqual(data.tokens[0].label, 'Background');
   assert.strictEqual(data.styles.brutal.name, 'Neo-brutalist');
 });
+
+test('panels: translucent tiles only when a background image is set and panels < 100', function () {
+  const { ThemeEngine } = require('../server/themes/engine');
+  const { CLASSIC } = require('../server/themes/styles');
+  const engine = new ThemeEngine({ baseCss: '', classic: CLASSIC, styles: {} });
+  const urls = { background: '/x.jpg' };
+  const make = function (bg) { return engine.extras({ palette: CLASSIC, background: bg }, urls); };
+  assert.ok(/\.tile \{ background: rgba\(24, 33, 44, 0\.4\)/.test(make({ image: 'bg-1.jpg', opacity: 60, panels: 40 })));
+  assert.ok(/\.tile\.btn \{ background-color: rgba\(29, 40, 53, 0\.4\)/.test(make({ image: 'bg-1.jpg', opacity: 60, panels: 40 })));
+  assert.ok(!/\.tile \{/.test(make({ image: 'bg-1.jpg', opacity: 60, panels: 100 })));
+  assert.ok(!/\.tile \{/.test(make({ image: 'bg-1.jpg', opacity: 60 })));
+  assert.ok(!/\.tile \{/.test(engine.extras({ palette: CLASSIC, background: null }, urls)));
+});

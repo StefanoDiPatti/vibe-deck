@@ -125,7 +125,7 @@ class ThemeService {
     return {
       id: t.id, name: t.name, style: t.style, custom: t.custom, modified: t.modified, palette: t.palette,
       font: t.font ? { id: t.font.id, name: t.font.name || '' } : null,
-      background: t.background ? { opacity: t.background.opacity } : null,
+      background: t.background ? { opacity: t.background.opacity, panels: t.background.panels === undefined ? 100 : t.background.panels } : null,
       gradient: t.gradient || null
     };
   }

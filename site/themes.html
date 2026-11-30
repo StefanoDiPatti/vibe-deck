@@ -103,8 +103,11 @@
             <div class="ed-grid">
               <label class="ed-field"><span class="ed-label">Image</span><input id="tm-bg-file" type="file" accept="image/*"></label>
               <label class="ed-field"><span class="ed-label">Show it at: <b id="tm-bg-pct">60%</b></span><input id="tm-bg-opacity" type="range" min="0" max="100" value="60"></label>
+              <label class="ed-field"><span class="ed-label">Panels over it: <b id="tm-bg-panels-pct">100%</b> solid</span><input id="tm-bg-panels" type="range" min="0" max="100" value="100"></label>
               <label class="ed-field"><span class="ed-label">Fit</span><select id="tm-bg-size"><option value="cover">Fill the screen</option><option value="contain">Show it whole</option></select></label>
             </div>
+            <p class="small">Or start from an included background (drawn with your theme colors):</p>
+            <div id="tm-bg-gallery" class="tm-chips"></div>
             <div id="tm-bg-thumb" class="tm-thumb" hidden></div>
             <div class="tm-row"><button id="tm-bg-remove" class="btn ghost small-btn" type="button" hidden>Remove the image</button><button id="tm-font-remove" class="btn ghost small-btn" type="button" hidden>Remove the imported font</button></div>
             <p class="ed-help">Big pictures are shrunk to about 1280 px so the tablet loads them fast. 0% hides the image, 100% shows it fully.</p>

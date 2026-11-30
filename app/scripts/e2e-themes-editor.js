@@ -154,6 +154,15 @@ async function main() {
     await cdp.eval('(function(){var s=document.getElementById("tm-bg-opacity");s.value=35;s.dispatchEvent(new Event("input",{bubbles:true}));})()');
     await sleep(500);
     report.check('il cursore dell\'opacità scrive il valore', (await json(cdp)).background.opacity === 35 && await cdp.eval('document.getElementById("tm-bg-pct").textContent==="35%"'));
+    await cdp.eval('(function(){var s=document.getElementById("tm-bg-panels");s.value=40;s.dispatchEvent(new Event("input",{bubbles:true}));})()');
+    await sleep(500);
+    report.check('il cursore dei riquadri scrive "panels" e il CSS rende i riquadri trasparenti', (await json(cdp)).background.panels === 40 && await cssHas(cdp, /\.tile \{ background: rgba\(\d+, \d+, \d+, 0\.4\)/));
+    await cdp.eval('document.querySelector("[data-bg-pick=aurora]").click();true');
+    await sleep(700);
+    report.check('uno sfondo incluso sostituisce l\'immagine e tiene opacità e riquadri', await cdp.eval('document.getElementById("tm-bg-gallery").children.length>=5&&!document.getElementById("tm-bg-thumb").hidden&&document.getElementById("tm-bg-panels").value==="40"&&document.getElementById("tm-bg-opacity").value==="35"'));
+    await cdp.eval('document.getElementById("tm-bg-gallery").scrollIntoView({block:"center"});true');
+    await sleep(500);
+    await cdp.screenshot(path.join(OUT, 'tema-sfondo-incluso.png'));
     const bgcss = await cssHas(cdp, /body:before \{[^}]*url\("data:image\/jpeg;base64,[^}]*opacity: 0\.35/);
     report.check('l\'anteprima mostra lo sfondo con quell\'opacità', bgcss);
     await cdp.eval('window.scrollTo(0,0);true');
