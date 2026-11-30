@@ -734,6 +734,11 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 reviewed and merged by the repository owner. If you use an AI assistant (Claude, Copilot, Cursor, Codex…) to
 write widgets, plugins or pages, have it read [AGENTS.md](AGENTS.md): architecture, rules and steps in a single file.
 
+## Support the project
+
+Vibe Deck is free and MIT-licensed, built and maintained by one person. If it is useful to you, you can support it with
+[GitHub Sponsors](https://github.com/sponsors/StefanoDiPatti). Stars, bug reports, widgets for the market and word of mouth help just as much.
+
 ## License
 
 [MIT](LICENSE) © 2026 Stefano Di Patti
