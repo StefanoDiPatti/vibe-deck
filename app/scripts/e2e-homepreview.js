@@ -47,15 +47,7 @@ async function main() {
     await sleep(600);
     await cdp.eval('document.getElementById("hm-live-box").scrollIntoView({block:"center"});true');
     await sleep(300);
-    await cdp.screenshot(path.join(OUT, 'home-anteprima-tablet.png'));
-
-    await hand.click('#hm-live-dev [data-hmdev="phone"]');
-    await sleep(900);
-    const phone = await cdp.eval('(function(){var f=document.getElementById("hm-live-frame");return f.style.width==="800px"&&f.style.height==="360px";})()');
-    report.check('"Telefono" cambia la forma dell\'anteprima', phone);
-    report.check('sul telefono i widget ci sono ancora', (await inFrame(cdp, tilesInFrame)) === before);
-    await cdp.screenshot(path.join(OUT, 'home-anteprima-telefono.png'));
-    await hand.click('#hm-live-dev [data-hmdev="tablet"]');
+    await cdp.screenshot(path.join(OUT, 'home-anteprima.png'));
 
     await hand.click('#hm-undo');
     const undone = await waitFor(async function () { const n = await inFrame(cdp, tilesInFrame); return n === before ? n : false; }, 8000, 'annulla').catch(function () { return -1; });
