@@ -61,7 +61,7 @@ async function main() {
     const ask = (cmd) => fetch(s.base + '/hook/' + hookKey + '/permission?wait=60000', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tool_name: 'Bash', tool_input: { command: cmd }, cwd: '/home/u/vibe-deck' }) }).then((r) => r.json());
     const info = await s.api('GET', '/api/control/info', null, CTRL);
     await s.api('POST', '/api/control/layout', { tabs: info.tabs.concat(info.tabs.indexOf('claude') < 0 ? ['claude'] : []), home: info.home }, CTRL);
-    await cdp.eval('localStorage.setItem("dock:jumpSec","5");true');
+    await s.api('POST', '/api/control/claude-hooks/jump', { sec: 5 }, CTRL);
     await open(cdp, s, 1280, 800, false);
     const tabs = await cdp.eval('[].map.call(document.querySelectorAll("#tabs .tab"),function(t){return t.getAttribute("data-page");})');
     report.check('la pagina CLAUDE è nella barra (serve per saltarci)', tabs.indexOf('claude') >= 0, tabs.join(','));
@@ -100,7 +100,7 @@ async function main() {
     await cdp.eval(press('#perm-allow'));
     await Promise.race([third, sleep(5000)]);
 
-    await cdp.eval('localStorage.setItem("dock:jumpSec","0");true');
+    await s.api('POST', '/api/control/claude-hooks/jump', { sec: 0 }, CTRL);
     await open(cdp, s, 1280, 800, false);
     const fourth = ask('whoami');
     await waitFor(function () { return cdp.eval('document.getElementById("perm").className.indexOf("hidden")<0'); }, 15000, 'quarto permesso');
@@ -109,13 +109,13 @@ async function main() {
     await Promise.race([fourth, sleep(5000)]);
 
     report.group('Tablet: il menu con suoni e salto entra nello schermo');
-    await cdp.eval('localStorage.setItem("dock:jumpSec","8");true');
+    await s.api('POST', '/api/control/claude-hooks/jump', { sec: 8 }, CTRL);
     for (const z of [[1024, 600, false], [800, 360, true], [360, 640, true]]) {
       await open(cdp, s, z[0], z[1], z[2]);
       await cdp.eval(press('#settings-btn'));
       await sleep(400);
       const box = await cdp.eval('(function(){var m=document.querySelector(".theme-layer .set-menu");if(!m)return null;var a=m.getBoundingClientRect();return {top:a.top,bottom:a.bottom,left:a.left,right:a.right,w:window.innerWidth,h:window.innerHeight,chips:document.querySelectorAll(".theme-layer .set-chip").length};})()');
-      report.check(z[0] + 'x' + z[1] + ': menu nello schermo e chip presenti', !!box && box.top >= -1 && box.bottom <= box.h + 1 && box.left >= -1 && box.right <= box.w + 1 && box.chips === 10, JSON.stringify(box));
+      report.check(z[0] + 'x' + z[1] + ': menu nello schermo e chip presenti', !!box && box.top >= -1 && box.bottom <= box.h + 1 && box.left >= -1 && box.right <= box.w + 1 && box.chips === 5, JSON.stringify(box));
       await cdp.screenshot(path.join(OUT, 'suoni-menu-' + z[0] + 'x' + z[1] + '.png'));
       await cdp.eval(press('#settings-btn'));
     }

@@ -2,13 +2,12 @@
   'use strict';
   const { api } = window.Panel;
   const $ = (id) => document.getElementById(id);
-  const DEVICES = { tablet: { w: 1280, h: 800 }, phone: { w: 800, h: 360 } };
+  const SIZE = { w: 1280, h: 800 };
 
   class LiveFrame {
     constructor(frame, box) {
       this.frame = frame;
       this.box = box;
-      this.device = 'tablet';
       this.ready = false;
       this.timer = null;
       this.onReady = null;
@@ -32,12 +31,8 @@
       }
       this.timer = setTimeout(() => this.wait(), 300);
     }
-    setDevice(name) {
-      this.device = name;
-      this.fit();
-    }
     fit() {
-      const d = DEVICES[this.device];
+      const d = SIZE;
       const scale = Math.min(1, this.box.clientWidth / d.w);
       this.frame.style.width = d.w + 'px';
       this.frame.style.height = d.h + 'px';
@@ -70,13 +65,6 @@
         this.opened = true;
       } catch (e) { $('hm-live-state').textContent = e.message; }
       window.addEventListener('resize', () => this.live.fit());
-      $('hm-live-dev').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-hmdev]');
-        if (!b) return;
-        this.live.setDevice(b.dataset.hmdev);
-        [].forEach.call($('hm-live-dev').children, (x) => x.classList.toggle('on', x === b));
-        this.push();
-      });
     }
 
     update(draft) {

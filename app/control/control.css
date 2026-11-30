@@ -351,6 +351,3 @@ button.mk-tag.sw:hover { border-color: var(--accent); }
 .hm-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .hm-live-head .preview-label { margin: 0; }
 .hm-live-state { color: var(--danger, #f08b8b); text-transform: none; letter-spacing: 0; margin-left: 8px; }
-.hm-live-dev { display: inline-flex; gap: 6px; }
-.hm-live-dev .chip { height: 28px; padding: 0 12px; font-size: 12px; margin: 0; }
-.hm-live-dev .chip.on { color: var(--strong); border-color: var(--accent, #4c8dff); }

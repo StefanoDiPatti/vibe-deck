@@ -8,6 +8,9 @@
     $('hk-install').textContent = s.installed ? 'Ricollega' : 'Collega Claude Code';
     $('hk-remove').disabled = !s.installed && !s.partial;
     $('hk-file').textContent = s.file;
+    const sel = $('hk-jump');
+    sel.innerHTML = (s.jumpChoices || []).map((n) => '<option value="' + n + '">' + (n ? n + ' secondi' : 'mai') + '</option>').join('');
+    sel.value = String(s.jump);
   }
 
   async function run(fn, done) {
@@ -17,6 +20,7 @@
   function start() {
     $('hk-install').addEventListener('click', () => run(() => api('POST', '/api/control/claude-hooks/install'), 'Claude Code collegato: vale dalle prossime sessioni'));
     $('hk-remove').addEventListener('click', () => run(() => api('POST', '/api/control/claude-hooks/remove'), 'Claude Code scollegato'));
+    $('hk-jump').addEventListener('change', () => run(() => api('POST', '/api/control/claude-hooks/jump', { sec: Number($('hk-jump').value) }), 'Salto a CLAUDE aggiornato'));
     run(() => api('GET', '/api/control/claude-hooks'));
   }
 

@@ -40,7 +40,7 @@ const PAGE_DEFAULTS = {
   EMAIL: 'communication',
   DISCORD: 'communication',
   TODO: 'productivity',
-  VIBER: 'developer',
+  VIBER: 'other',
   GITHUB: 'developer',
   SCHERMI: 'system',
   AUDIO: 'system',

@@ -410,6 +410,7 @@ app.post('/api/control/rules/test', controlOnly, route(function (req) { return r
 
 app.get('/api/control/claude-hooks', controlOnly, route(function () { return Object.assign(claudeHooks.status(), { pending: permissions.broker.list().length }); }));
 app.post('/api/control/claude-hooks/install', controlOnly, route(function () { return claudeHooks.install(); }));
+app.post('/api/control/claude-hooks/jump', controlOnly, route(function (req) { claudeHooks.setJumpSec((req.body || {}).sec); return claudeHooks.status(); }));
 app.post('/api/control/claude-hooks/remove', controlOnly, route(function () { return claudeHooks.uninstall(); }));
 
 app.use('/api', auth.requireToken);
@@ -425,7 +426,8 @@ function tabletPower() {
     idlePollSec: num(t.idlePollSec, 2, 300, 15),
     sleepAfterMin: num(t.sleepAfterMin, 0, 240, 10),
     burnShiftSec: num(t.burnShiftSec, 5, 600, 60),
-    offlineStandbySec: num(t.offlineStandbySec, 0, 3600, 45)
+    offlineStandbySec: num(t.offlineStandbySec, 0, 3600, 45),
+    permJumpSec: claudeHooks.jumpSec()
   };
 }
 app.get('/api/config', route(function () {
