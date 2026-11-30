@@ -608,7 +608,7 @@
     model.on(refresh);
     $('tm-name').addEventListener('input', (e) => { model.t.name = e.target.value; model.emit('name'); });
     $('tm-style').addEventListener('change', (e) => { model.t.style = e.target.value; model.emit('style'); });
-    $('tm-add').addEventListener('click', () => deck.send());
+    $('tm-add').addEventListener('click', () => (FROM_PANEL || model.problems().length ? deck.send() : window.Site.withDeck(() => deck.send())));
     $('tm-market').addEventListener('click', () => deck.market());
     $('tm-new').addEventListener('click', () => { if (!window.confirm('Start a new theme? The current one is lost.')) return; model.reset(); mix.drop(); model.emit('structure'); });
     $('tm-author').value = (function () { try { return localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) { return ''; } })();

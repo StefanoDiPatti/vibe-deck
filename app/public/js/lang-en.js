@@ -138,6 +138,7 @@
   var DAYS = { dom: 'Sun', lun: 'Mon', mar: 'Tue', mer: 'Wed', gio: 'Thu', ven: 'Fri', sab: 'Sat' };
   I18n.rules([
     [/^Vado a CLAUDE tra (\d+) s$/, 'Going to CLAUDE in $1 s'],
+    [/^(\d+) persone$/, '$1 people'], [/^1 persona$/, '1 person'], [/^\(tu\)$/, '(you)'], [/^(\d+) core$/, '$1 cores'],
     [/^(\d+) finestre$/, '$1 windows'], [/^1 finestra$/, '1 window'],
     [/^si azzera alle (.+)$/, 'resets at $1'],
     [/^si azzera (dom|lun|mar|mer|gio|ven|sab) (.+)$/, function (m, d, t) { return 'resets ' + DAYS[d] + ' ' + t; }],

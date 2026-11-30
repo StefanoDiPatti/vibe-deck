@@ -22,7 +22,7 @@
   }
 
   const DEFAULT_PLUGIN = 'miei';
-  const TYPE_NAMES = { number: 'numero', text: 'testo', boolean: 'sì / no', list: 'lista', columns: 'colonne', object: 'gruppo', empty: 'vuoto' };
+  const TYPE_NAMES = { number: 'numero', text: 'testo', boolean: 'yes / no', list: 'lista', columns: 'colonne', object: 'gruppo', empty: 'vuoto' };
   const CELL_W = 200;
   const CELL_H = 135;
   const GAP = 8;
@@ -69,7 +69,7 @@
   const STARTERS = {
     value: { show: { label: '', value: '' } },
     bars: { show: { label: '', rows: [{ label: '', value: '', bar: '' }] } },
-    status: { show: { label: '', on: '', onText: 'Acceso', offText: 'Spento' } },
+    status: { show: { label: '', on: '', onText: 'On', offText: 'Off' } },
     text: { show: { label: '', text: '' } },
     buttons: { show: { label: '' }, buttons: [{ label: 'UNO', action: { type: 'media', command: 'play_pause' } }], source: { type: 'static', data: {} } },
     voice: { show: { label: '' }, voice: { commands: [{ say: ['pausa'], action: { type: 'media', command: 'play_pause' } }] }, source: { type: 'static', data: {} } },
@@ -129,7 +129,7 @@
   const Controls = {
     text(p, value, set) { return h('input', { type: 'text', value: value === undefined ? '' : String(value), oninput: (e) => set(e.target.value) }); },
     template(p, value, set) {
-      return trackFocus(h('input', { type: 'text', class: 'tpl', placeholder: 'Testo e {{campi}}', value: value === undefined ? '' : String(value), oninput: (e) => set(e.target.value) }));
+      return trackFocus(h('input', { type: 'text', class: 'tpl', placeholder: 'Text and {{fields}}', value: value === undefined ? '' : String(value), oninput: (e) => set(e.target.value) }));
     },
     url(p, value, set) { return Controls.template(p, value, set); },
     path(p, value, set) { return Controls.template(p, value, set); },
@@ -140,7 +140,7 @@
     select(p, value, set, options) {
       const opts = options || p.options || [];
       return h('select', { onchange: (e) => set(e.target.value === '' ? undefined : e.target.value) },
-        [h('option', { value: '', text: p.required ? 'Scegli…' : '—' })].concat(opts.map((o) =>
+        [h('option', { value: '', text: p.required ? 'Choose…' : '—' })].concat(opts.map((o) =>
           h('option', { value: String(o.value), text: o.label, selected: String(o.value) === String(value === undefined ? (p.default === undefined ? '' : p.default) : value) }))));
     },
     app(p, value, set) { return Controls.select(p, value, set, choices('app')); },
@@ -153,18 +153,18 @@
     },
     key(p, value, set) { return h('input', { type: 'text', placeholder: 'es. F5', value: value || '', oninput: (e) => set(e.target.value.trim().toUpperCase() || undefined) }); },
     icon(p, value, set) {
-      const grid = h('div', { class: 'ed-icongrid', hidden: true, role: 'listbox', 'aria-label': 'Icone' });
+      const grid = h('div', { class: 'ed-icongrid', hidden: true, role: 'listbox', 'aria-label': 'Icons' });
       const fill = () => {
         const q = input.value.trim().toLowerCase();
         const list = ((catalog && catalog.icons) || []).filter((i) => !q || i.name.indexOf(q) >= 0 || i.name === input.value);
-        grid.innerHTML = list.length ? list.map((i) => '<button type="button" class="ed-ic' + (i.name === input.value ? ' on' : '') + '" data-icon="' + esc(i.name) + '" title="' + esc(i.name) + '">' + icon(i.name) + '<small>' + esc(i.name) + '</small></button>').join('') : '<p class="small">Nessuna icona con "' + esc(q) + '"</p>';
+        grid.innerHTML = list.length ? list.map((i) => '<button type="button" class="ed-ic' + (i.name === input.value ? ' on' : '') + '" data-icon="' + esc(i.name) + '" title="' + esc(i.name) + '">' + icon(i.name) + '<small>' + esc(i.name) + '</small></button>').join('') : '<p class="small">No icon matches "' + esc(q) + '"</p>';
       };
       const choose = (name) => { input.value = name; set(name || undefined); swatch.innerHTML = icon(name); grid.hidden = true; };
       const input = trackFocus(h('input', { type: 'text', placeholder: 'es. sun, cpu', value: value || '', autocomplete: 'off',
         onfocus: () => { fill(); grid.hidden = false; },
         oninput: (e) => { set(e.target.value || undefined); swatch.innerHTML = icon(e.target.value); fill(); grid.hidden = false; },
         onkeydown: (e) => { if (e.key === 'Escape') grid.hidden = true; } }));
-      const swatch = h('button', { type: 'button', class: 'ed-swatch', title: 'Scegli un\'icona', html: icon(value), onclick: () => { fill(); grid.hidden = !grid.hidden; } });
+      const swatch = h('button', { type: 'button', class: 'ed-swatch', title: 'Choose an icon', html: icon(value), onclick: () => { fill(); grid.hidden = !grid.hidden; } });
       grid.addEventListener('mousedown', (e) => e.preventDefault());
       grid.addEventListener('click', (e) => { const b = e.target.closest('[data-icon]'); if (b) choose(b.dataset.icon); });
       input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== swatch) grid.hidden = true; }, 150));
@@ -180,7 +180,7 @@
     },
     actions(p, value, set) { return Controls.json(p, value, set); },
     phrases(p, value, set) {
-      return h('input', { type: 'text', placeholder: 'frase uno, frase due', value: Array.isArray(value) ? value.join(', ') : '', oninput: (e) => set(e.target.value.split(',').map((s) => s.trim()).filter(Boolean)) });
+      return h('input', { type: 'text', placeholder: 'phrase one, phrase two', value: Array.isArray(value) ? value.join(', ') : '', oninput: (e) => set(e.target.value.split(',').map((s) => s.trim()).filter(Boolean)) });
     }
   };
 
@@ -207,7 +207,7 @@
         onchange: (e) => {
           state.set(this.path, e.target.value ? { type: e.target.value } : undefined, 'structure');
         }
-      }, [h('option', { value: '', text: this.required ? 'Scegli un\'azione…' : 'Nessuna azione' })].concat(list.map((a) =>
+      }, [h('option', { value: '', text: this.required ? 'Choose an action…' : 'No action' })].concat(list.map((a) =>
         h('option', { value: a.type, text: a.label + (a.plugin ? ' · ' + a.plugin : ''), selected: a.type === current.type }))));
       const info = list.find((a) => a.type === current.type);
       const params = info ? info.params.map((p) => field(p, this.path + '.' + p.name)) : [];
@@ -227,10 +227,10 @@
       box.appendChild(h('div', { class: 'ed-item' }, [
         h('div', { class: 'ed-item-head' }, [
           h('span', { text: '#' + (i + 1) }),
-          h('button', { class: 'ibtn rm', type: 'button', title: 'Togli', html: icon('close'), onclick: () => { rows.splice(i, 1); state.emit('structure'); } })
+          h('button', { class: 'ibtn rm', type: 'button', title: 'Remove', html: icon('close'), onclick: () => { rows.splice(i, 1); state.emit('structure'); } })
         ]),
         h('div', { class: 'ed-grid' }, item.map((q) => field(q, p + '.' + q.name))),
-        withAction ? new ActionEditor(p + '.action', 'Azione', true).render() : null
+        withAction ? new ActionEditor(p + '.action', 'Action', true).render() : null
       ]));
     });
     box.appendChild(h('button', {
@@ -477,7 +477,7 @@
 
   function insertTemplate(text) {
     const input = state.focus;
-    if (!input || !document.body.contains(input)) { toast('Prima tocca un campo di testo qui sotto, poi scegli il dato', 'err'); return; }
+    if (!input || !document.body.contains(input)) { toast('First click a text field, then pick the data', 'err'); return; }
     const start = input.selectionStart === null ? input.value.length : input.selectionStart;
     const end = input.selectionEnd === null ? input.value.length : input.selectionEnd;
     input.value = input.value.slice(0, start) + text + input.value.slice(end);
@@ -493,7 +493,7 @@
     const list = sourcesFor();
     const info = list.find((s) => s.type === src.type) || list[0];
     box.appendChild(h('label', { class: 'ed-field' }, [
-      h('span', { class: 'ed-label', text: 'Fonte dei dati' }),
+      h('span', { class: 'ed-label', text: 'Data source' }),
       h('select', {
         'data-ed': 'source',
         onchange: (e) => { state.fields = []; state.set('source', { type: e.target.value }, 'structure'); }
@@ -501,13 +501,13 @@
     ]));
     if (info && info.description) box.appendChild(h('p', { class: 'ed-help', text: info.description }));
     const grid = h('div', { class: 'ed-grid' }, (info ? info.params : []).map((p) => field(p, 'source.' + p.name)));
-    grid.appendChild(field({ name: 'every', label: 'Aggiorna ogni (secondi)', type: 'number', min: info ? info.minEvery : 1, help: info ? 'Minimo ' + info.minEvery + ' s' : '' }, 'every'));
+    grid.appendChild(field({ name: 'every', label: 'Update every (seconds)', type: 'number', min: info ? info.minEvery : 1, help: info ? 'Minimum ' + info.minEvery + ' s' : '' }, 'every'));
     box.appendChild(grid);
     if (src.type === 'http') box.appendChild(h('p', { class: 'ed-help', text: 'The deck asks you to allow this site when you add the widget. The address must answer in JSON, without keys or passwords.' }));
     if (src.type === 'file' || src.type === 'command') box.appendChild(h('p', { class: 'ed-help warn', text: 'This reads your PC: the preview here uses empty data, and the widget can\'t go in the market as it is.' }));
     const known = info && info.fields && info.fields.length ? info.fields : state.fields;
     const tools = h('div', { class: 'ed-fields-head' }, [
-      h('span', { class: 'ed-label', text: known.length ? 'Dati disponibili: tocca un campo di testo, poi un dato' : 'Dati disponibili' }),
+      h('span', { class: 'ed-label', text: known.length ? 'Available data: click a text field, then a piece of data' : 'Available data' }),
       h('button', { type: 'button', class: 'btn ghost small-btn', 'data-ed': 'sample', text: src.type === 'http' ? 'Try the address' : 'Show sample data', onclick: sample })
     ]);
     box.appendChild(tools);
@@ -571,7 +571,7 @@
     info.show.forEach((p) => {
       if (p.type === 'rows') {
         box.appendChild(h('div', { class: 'ed-block' }, [h('div', { class: 'ed-label', text: p.label }),
-          listEditor('show.' + p.name, p.item, false, 'Aggiungi una riga', { label: '', value: '' })]));
+          listEditor('show.' + p.name, p.item, false, 'Add a row', { label: '', value: '' })]));
       } else if (p.type === 'row') {
         box.appendChild(h('div', { class: 'ed-block' }, [h('div', { class: 'ed-label', text: p.label }),
           h('div', { class: 'ed-grid' }, p.item.map((q) => field(q, 'show.' + p.name + '.' + q.name)))]));
@@ -590,7 +590,7 @@
       if (a.list) {
         const starter = a.name === 'buttons' ? { label: 'NUOVO', action: { type: '' } } : { say: [], action: { type: '' } };
         box.appendChild(h('div', { class: 'ed-block' }, [h('div', { class: 'ed-label', text: a.label }),
-          listEditor(a.name, a.item, true, a.name === 'buttons' ? 'Aggiungi un pulsante' : 'Aggiungi un comando', starter)]));
+          listEditor(a.name, a.item, true, a.name === 'buttons' ? 'Add a button' : 'Add a command', starter)]));
       } else {
         box.appendChild(new ActionEditor(a.name, a.label, a.required).render());
       }
@@ -604,11 +604,11 @@
     const sel = (name, max) => h('select', { 'data-ed': 'size-' + name, onchange: (e) => state.set('size.' + name, Number(e.target.value)) },
       Array.from({ length: max }, (_, i) => h('option', { value: i + 1, text: String(i + 1), selected: (size[name] || (name === 'w' ? 2 : 1)) === i + 1 })));
     box.appendChild(h('div', { class: 'ed-grid' }, [
-      field({ name: 'name', label: 'Nome (nel catalogo della HOME)', type: 'text', required: true }, 'name'),
-      field({ name: 'description', label: 'Descrizione', type: 'text' }, 'description'),
-      field({ name: 'icon', label: 'Icona nel catalogo', type: 'icon' }, 'icon'),
-      h('label', { class: 'ed-field' }, [h('span', { class: 'ed-label', text: 'Larghezza (celle)' }), sel('w', 8)]),
-      h('label', { class: 'ed-field' }, [h('span', { class: 'ed-label', text: 'Altezza (celle)' }), sel('h', 6)])
+      field({ name: 'name', label: 'Name (in the HOME catalog)', type: 'text', required: true }, 'name'),
+      field({ name: 'description', label: 'Description', type: 'text' }, 'description'),
+      field({ name: 'icon', label: 'Catalog icon', type: 'icon' }, 'icon'),
+      h('label', { class: 'ed-field' }, [h('span', { class: 'ed-label', text: 'Width (cells)' }), sel('w', 8)]),
+      h('label', { class: 'ed-field' }, [h('span', { class: 'ed-label', text: 'Height (cells)' }), sel('h', 6)])
     ]));
     $('ed-id').textContent = state.id ? 'miei/' + state.id : '';
     $('ed-title').textContent = state.def.name ? state.def.name : 'New widget';
@@ -831,18 +831,33 @@
     }
   }
 
+  const PROBLEMS = [
+    [/filtro sconosciuto "(.*)" in /, 'unknown filter "$1" in '], [/^al massimo (\d+) righe/, 'at most $1 rows'], [/^al massimo (\d+) pulsanti/, 'at most $1 buttons'],
+    [/^al massimo (\d+) pezzi nella tela/, 'at most $1 pieces on the canvas'], [/^al massimo (\d+) comandi vocali/, 'at most $1 voice commands'],
+    [/deve elencare almeno un pezzo:/, 'needs at least one piece:'], [/deve elencare almeno una frase/, 'needs at least one phrase'],
+    [/deve essere una lista di righe/, 'must be a list of rows'], [/deve essere una lista di pulsanti/, 'must be a list of buttons'], [/deve essere una lista/, 'must be a list'],
+    [/deve essere un oggetto di tabelle, es\./, 'must be an object of tables, e.g.'], [/deve essere un oggetto/, 'must be an object'],
+    [/deve essere un numero intero tra (\d+) e (\d+)/, 'must be a whole number from $1 to $2'], [/devono essere numeri interi \(w e h almeno 1\)/, 'must be whole numbers (w and h at least 1)'],
+    [/devono essere numeri, min < max/, 'must be numbers, min < max'], [/deve essere tra (\d+) e (\d+)/, 'must be from $1 to $2'], [/deve essere tra 1 e /, 'must be from 1 to '],
+    [/deve essere maggiore di 0/, 'must be greater than 0'], [/deve essere uno tra/, 'must be one of'], [/deve essere s, m o l/, 'must be s, m or l'], [/deve essere left, center o right/, 'must be left, center or right'],
+    [/deve indicare la lista, es\. "\{\{elenco\}\}"/, 'must point to the list, e.g. "{{items}}"'], [/deve dire cosa mostrare per ogni riga:/, 'must say what each row shows:'],
+    [/^servono "(.*)" o "(.*)"/, '"$1" or "$2" is needed'], [/azione senza "type"/, 'choose an action'], [/esce dalla tela di/, 'goes outside the canvas of'], [/non valido$/, 'is not valid'],
+    [/^pezzo (\d+)/, 'piece $1'], [/^pulsante (\d+)/, 'button $1'], [/^comando vocale (\d+)/, 'voice command $1'], [/^riga (\d+)/, 'row $1'], [/ mancante$/, ' is missing'], [/" e "/g, '" and "']
+  ];
+  function english(text) { return PROBLEMS.reduce((out, p) => out.replace(p[0], p[1]), String(text)); }
+
   function compute() {
     const def = state.def;
     const problems = [];
-    if (typeof def.name !== 'string' || !def.name.trim()) problems.push('"name" mancante: dagli un nome (passo 5)');
+    if (typeof def.name !== 'string' || !def.name.trim()) problems.push('give the widget a name (Name and size)');
     const shape = core.shapes.shapes.get(def.shape);
-    if (!shape) return { problems: problems.concat(['forma sconosciuta "' + def.shape + '"']), view: null };
+    if (!shape) return { problems: problems.concat(['unknown shape "' + def.shape + '"']), view: null };
     const src = def.source && typeof def.source === 'object' ? def.source : { type: 'static' };
     const info = catalog.sources.find((x) => x.type === src.type);
-    if (!info) problems.push('fonte sconosciuta "' + src.type + '"');
-    if (src.type === 'http' && !/^https?:\/\/[^\s/]+/.test(src.url || '')) problems.push('scrivi l\'indirizzo da leggere (https://…)');
-    if (src.type === 'command' && !src.id) problems.push('scegli il comando');
-    if (src.type === 'file' && !src.path) problems.push('scrivi il file da leggere (dentro data/)');
+    if (!info) problems.push('unknown source "' + src.type + '"');
+    if (src.type === 'http' && !/^https?:\/\/[^\s/]+/.test(src.url || '')) problems.push('write the address to read (https://…)');
+    if (src.type === 'command' && !src.id) problems.push('choose the command');
+    if (src.type === 'file' && !src.path) problems.push('write the file to read (inside data/)');
     problems.push.apply(problems, shape.validate(def));
     let view = null;
     try {
@@ -850,7 +865,7 @@
     } catch (e) {
       view = { shape: def.shape, label: def.name || '', icon: def.icon || '', error: e.message };
     }
-    return { problems: problems, view: view };
+    return { problems: problems.map(english), view: view };
   }
 
   let preview = null;
@@ -901,8 +916,10 @@
     }
     local() {
       const link = window.Site.panelLink('widget=' + window.Site.encode({ id: state.id, def: this.def() }));
-      window.open(link, '_blank', 'noopener');
-      toast('Opening your control panel: confirm there to add the widget', 'ok');
+      window.Site.withDeck(() => {
+        window.open(link, '_blank', 'noopener');
+        toast('Opening your control panel: confirm there to add the widget', 'ok');
+      });
     }
     market() {
       const def = this.def();

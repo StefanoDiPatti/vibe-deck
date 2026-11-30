@@ -42,6 +42,23 @@ async function main() {
     await new Hand(cdp).click('#tabs .tab:nth-child(2)');
     await sleep(600);
     report.check('si può cambiare pagina', await cdp.eval('typeof D!=="undefined"&&D.store.get("page","")!=="main"'));
+    report.group('Demo online: tutte le pagine, in inglese, con i temi');
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:8798/' });
+    await waitFor(function () { return cdp.eval('document.querySelectorAll("#tabs .tab").length>=7'); }, 20000, 'schede');
+    const names = JSON.parse(await cdp.eval('JSON.stringify([].map.call(document.querySelectorAll("#tabs .tab"),function(t){return t.textContent.trim();}))'));
+    report.check('schede in inglese', names.join() === 'HOME,MUSIC,APPS,AUDIO,CLAUDE,GITHUB,DISCORD', names.join());
+    const hand = new Hand(cdp);
+    for (let i = 1; i <= names.length; i++) {
+      await hand.click('#tabs .tab:nth-child(' + i + ')');
+      await sleep(900);
+      const text = await cdp.eval('document.getElementById("stage").innerText');
+      report.check('pagina ' + names[i - 1] + ' con i dati', text.length > 20 && !/Not in the online demo/.test(text), text.slice(0, 80));
+    }
+    await hand.click('#tabs .tab:nth-child(1)');
+    await sleep(900);
+    report.check('copertina del brano caricata', await cdp.eval('[].some.call(document.images,function(i){return /demo-art/.test(i.src)&&i.naturalWidth>0;})'));
+    report.check('fogli di stile degli altri temi', ['material', 'neon', 'brutal'].every(function (t) { return fs.existsSync(path.join(dir, 'css', 'themes', t + '.css')); }));
+    report.check('niente errori JavaScript dopo il giro', (await cdp.eval('window.__errors.length')) === 0, JSON.stringify(await cdp.eval('window.__errors')));
   } catch (e) {
     report.check('prova completata', false, e.message);
   } finally {

@@ -110,7 +110,7 @@ demo.get('/api/state', function (req, res, next) {
 });
 demo.get('/api/media/art', function (req, res) { res.type('image/svg+xml').send(ART); });
 demo.get('/api/media/queue', function (req, res) {
-  ok(res, { available: true, items: QUEUE.map(function (q, i) { return { id: 'q' + i, title: q[0], artist: q[1], duration: q[2], current: !!q[3] }; }) });
+  ok(res, { available: true, appName: 'Music', items: QUEUE.map(function (q, i) { return { id: 'q' + i, index: i, title: q[0], artist: q[1], duration: q[2], current: !!q[3] }; }) });
 });
 demo.get('/api/plugins/todo', function (req, res) {
   ok(res, { items: todo, source: 'memo', notes: NOTES, voiceServer: false, sync: { enabled: false, ok: null, at: 0, message: '' } });
@@ -128,6 +128,13 @@ demo.get('/api/plugins/claude/desktop', function (req, res) {
     ]
   });
 });
+demo.get('/api/plugins/claude/desktop/session', function (req, res) {
+  ok(res, { id: String(req.query.id || ''), title: 'End-to-end checkout tests', project: 'shop-web', busy: false, messages: [
+    { role: 'user', text: 'Fix the failing checkout tests' },
+    { role: 'assistant', text: 'Done. The mock was returning the old price format.\n\n[ Edit checkout.test.js ]\n\nAll 42 tests pass.' }
+  ] });
+});
+demo.get('/api/plugins/claude/info', function (req, res) { ok(res, { available: true, backend: 'cli', model: '', voiceServer: false }); });
 demo.get('/api/plugins/claude/usage', function (req, res) {
   ok(res, { ok: true, fiveHour: { percent: 34, resetsAt: new Date(Date.now() + 2.5 * H).toISOString() }, sevenDay: { percent: 58, resetsAt: new Date(Date.now() + 60 * H).toISOString() }, models: [], at: Date.now() });
 });
