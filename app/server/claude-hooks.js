@@ -11,7 +11,27 @@ const ENTRIES = [
 ];
 
 function settingsFile() {
-  return process.env.DOCK_CLAUDE_SETTINGS || path.join(os.homedir(), '.claude', 'settings.json');
+  return process.env.DOCK_CLAUDE_SETTINGS || path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json');
+}
+
+const JUMP_CHOICES = [0, 5, 8, 15, 30];
+const JUMP_DEFAULT = 8;
+
+function jumpFile() { return path.join(paths.DATA_DIR, 'claude-jump.json'); }
+
+function jumpSec() {
+  try {
+    const n = JSON.parse(fs.readFileSync(jumpFile(), 'utf8')).sec;
+    return JUMP_CHOICES.indexOf(n) >= 0 ? n : JUMP_DEFAULT;
+  } catch (e) { return JUMP_DEFAULT; }
+}
+
+function setJumpSec(value) {
+  const n = Number(value);
+  if (JUMP_CHOICES.indexOf(n) < 0) throw fail('Durata non valida');
+  fs.mkdirSync(paths.DATA_DIR, { recursive: true });
+  fs.writeFileSync(jumpFile(), JSON.stringify({ sec: n }));
+  return n;
 }
 
 function fail(message) { return Object.assign(new Error(message), { code: 'BAD_REQUEST' }); }
@@ -42,7 +62,7 @@ function write(data) {
 }
 
 function commandFor(kind) {
-  return 'node "' + path.join(paths.ROOT, 'scripts', MARK) + '" ' + kind;
+  return 'node "' + path.join(paths.ROOT, 'scripts', MARK).replace(/\\/g, '/') + '" ' + kind;
 }
 
 function isOurs(group) {
@@ -53,7 +73,7 @@ function status() {
   const data = read();
   const hooks = data.hooks && typeof data.hooks === 'object' ? data.hooks : {};
   const have = ENTRIES.filter(function (e) { return Array.isArray(hooks[e.event]) && hooks[e.event].some(isOurs); });
-  return { file: settingsFile(), installed: have.length === ENTRIES.length, partial: have.length > 0 && have.length < ENTRIES.length, events: have.map(function (e) { return e.event; }) };
+  return { jump: jumpSec(), jumpChoices: JUMP_CHOICES, file: settingsFile(), installed: have.length === ENTRIES.length, partial: have.length > 0 && have.length < ENTRIES.length, events: have.map(function (e) { return e.event; }) };
 }
 
 function install() {
@@ -84,4 +104,4 @@ function uninstall() {
   return status();
 }
 
-module.exports = { status: status, install: install, uninstall: uninstall, ENTRIES: ENTRIES, commandFor: commandFor };
+module.exports = { jumpSec: jumpSec, setJumpSec: setJumpSec, JUMP_CHOICES: JUMP_CHOICES, status: status, install: install, uninstall: uninstall, ENTRIES: ENTRIES, commandFor: commandFor };

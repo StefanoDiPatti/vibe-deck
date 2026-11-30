@@ -251,7 +251,13 @@
     if (!list.length) return;
     if (!bpage(btPage)) btPage = list[0].id;
     const chips = list.filter((b) => b.id === 'apps').concat(list.filter((b) => b.id !== 'apps'));
-    $('bt-pages').innerHTML = chips.map((b) => '<button class="chip' + (b.id === btPage ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (b.id === btPage) + '" data-bpage="' + esc(b.id) + '">' + icon(b.icon) + esc(b.title) + (touched[b.id] ? ' •' : '') + '</button>').join('');
+    const VISIBLE = 5;
+    const chipHtml = (b) => '<button class="chip' + (b.id === btPage ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (b.id === btPage) + '" data-bpage="' + esc(b.id) + '">' + icon(b.icon) + esc(b.title) + (touched[b.id] ? ' •' : '') + '</button>';
+    let head = chips.slice(0, VISIBLE);
+    const rest = chips.slice(VISIBLE).filter((b) => b.id !== btPage);
+    const cur = chips.find((b) => b.id === btPage);
+    if (cur && chips.indexOf(cur) >= VISIBLE) head = head.concat([cur]);
+    $('bt-pages').innerHTML = head.map(chipHtml).join('') + (rest.length ? '<select id="bt-more" class="chip bt-more" aria-label="Altre pagine"><option value="">Altre pagine (' + rest.length + ')</option>' + rest.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.title) + '</option>').join('') + '</select>' : '');
     const b = bpage(btPage);
     const st = buttons[btPage];
     const byId = {};
@@ -286,6 +292,10 @@
     touched[btPage] = true;
     render();
   }
+
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'bt-more' && e.target.value) { btPage = e.target.value; renderButtons(); }
+  });
 
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-bpage]');

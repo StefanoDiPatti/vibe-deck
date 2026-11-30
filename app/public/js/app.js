@@ -402,7 +402,7 @@
 
   var permQueue = [];
   var jump = { timer: null, left: 0, permId: '' };
-  function jumpSec() { var n = D.store.get('jumpSec', 8); return n > 0 ? n : 0; }
+  function jumpSec() { var c = app.cfg && app.cfg.power; var n = c && c.permJumpSec !== undefined ? c.permJumpSec : 8; return n > 0 ? n : 0; }
   function stopJump() {
     clearInterval(jump.timer);
     jump.timer = null;
@@ -869,11 +869,6 @@
   setBtn.innerHTML = Icons.html('settings');
   setBtn.setAttribute('title', 'Impostazioni');
   var setMenu = null;
-  function jumpChips() {
-    var opts = [[0, 'Mai'], [5, '5 s'], [8, '8 s'], [15, '15 s'], [30, '30 s']], html = '<div class="set-chips">', cur = jumpSec();
-    for (var i = 0; i < opts.length; i++) html += '<span class="set-chip' + (opts[i][0] === cur ? ' on' : '') + '" data-jump="' + opts[i][0] + '">' + opts[i][1] + '</span>';
-    return html + '</div>';
-  }
   function soundChips() {
     var html = '<div class="set-chips">', cur = Sound.current();
     for (var i = 0; i < Sound.sets.length; i++) {
@@ -910,9 +905,7 @@
       '<div class="theme-opt set-full" data-full="1">' + Icons.html('fullscreen') + 'Schermo intero</div>' +
       '<div class="theme-h set-h2">SUONI</div>' +
       '<div class="theme-opt set-awake set-snd' + (Sound.enabled() ? ' on' : '') + '" data-sound="1">' + 'Suoni' + '<span class="set-tog"><i></i></span></div>' +
-      '<div class="set-desc">Un piccolo click a ogni tocco e un avviso leggero quando Claude chiede un permesso.</div>' + soundChips() +
-      '<div class="theme-h set-h2">SALTO A CLAUDE</div>' +
-      '<div class="set-desc">Quando Claude chiede un permesso, dopo qualche secondo il tablet apre da solo la pagina CLAUDE (tocca RESTA per fermarlo).</div>' + jumpChips();
+      '<div class="set-desc">Un piccolo click a ogni tocco e un avviso leggero quando Claude chiede un permesso.</div>' + soundChips();
     setMenu.innerHTML = html + '</div></div>';
     document.body.appendChild(setMenu);
     var lst = setMenu.querySelector('.set-themes');
@@ -933,15 +926,6 @@
           var snOn = !Sound.enabled();
           Sound.setEnabled(snOn);
           if (snOn) { D.addClass(sn, 'on'); Sound.click(); } else D.removeClass(sn, 'on');
-          return;
-        }
-        var jp = D.closestAttr(t, 'data-jump', setMenu);
-        if (jp) {
-          D.store.set('jumpSec', parseInt(jp.getAttribute('data-jump'), 10));
-          var jc = setMenu.querySelectorAll('[data-jump]');
-          for (var ji = 0; ji < jc.length; ji++) {
-            if (jc[ji] === jp) D.addClass(jc[ji], 'on'); else D.removeClass(jc[ji], 'on');
-          }
           return;
         }
         var ss = D.closestAttr(t, 'data-sset', setMenu);
