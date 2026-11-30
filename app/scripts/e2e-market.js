@@ -86,7 +86,7 @@ async function main() {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: dev.w, height: dev.h, deviceScaleFactor: dev.mobile ? 2 : 1, mobile: dev.mobile });
       await cdp.send('Page.navigate', { url: SITE_URL + '/market.html?index=' + encodeURIComponent(INDEX) });
       const counts = await waitFor(function () { return cdp.eval('(function(){var p=document.querySelectorAll("#packs .card").length,c=document.querySelectorAll("#cards .card").length;return c>1&&{packs:p,cards:c};})()'); }, 15000, 'card').catch(function () { return null; });
-      report.check('prima i pack pronti (ufficiali + del market), poi tutti i plugin', counts && counts.packs === OFF_PACKS + index.packs.length && counts.cards === OFF_PLUGINS + INDEXED.length, JSON.stringify(counts));
+      report.check('prima i pack pronti (ufficiali + del market), poi tutti i plugin', counts && counts.packs === OFF_PACKS + index.packs.length && counts.cards === Math.min(24, OFF_PLUGINS + INDEXED.length), JSON.stringify(counts));
       report.check('i pack mostrano i plugin che contengono', await cdp.eval('document.querySelector("#packs .card[data-id=' + PACK.id + '] .incl").children.length===' + PACK.includes.length));
       report.check('icone vere nelle card', await cdp.eval('[].slice.call(document.querySelectorAll(".card .card-ico")).every(function(i){return !!i.querySelector("svg");})'));
       report.check('niente scorrimento orizzontale', await cdp.eval('document.documentElement.scrollWidth<=window.innerWidth+1'));
@@ -149,7 +149,7 @@ async function main() {
     await hand.click('#installed-card [data-rm-market="' + SINGLE.id + '"]');
     const gone = await waitFor(function () { return !fs.existsSync(path.join(PLUGINS, SINGLE.id)); }, 8000, 'tolto').catch(function () { return false; });
     report.check('"Togli" rimuove un plugin del market', gone);
-    await cdp.eval('document.getElementById("installed-card").scrollIntoView();true');
+    await cdp.eval('(window.PanelSections.show("plugins"),document.getElementById("installed-card")).scrollIntoView();true');
     await sleep(400);
     await cdp.screenshot(path.join(OUT, 'market-installati.png'));
     report.check('nel pannello non ci sono più editor e market', await cdp.eval('!document.getElementById("editor-card")&&!document.getElementById("market-card")&&/sito/.test(document.getElementById("site-create").textContent)'));
@@ -164,9 +164,9 @@ async function main() {
     fs.writeFileSync(path.join(good, 'widgets', 'saluto.json'), JSON.stringify({ name: 'Saluto', shape: 'text', source: { type: 'static', data: { t: 'ciao' } }, show: { text: '{{t}}' } }));
     fs.writeFileSync(path.join(evil, 'plugin.json'), JSON.stringify({ id: 'cattivo', name: 'Cattivo', version: '1.0.0' }));
     fs.writeFileSync(path.join(evil, 'index.js'), "require('child_process').exec('ls');\n");
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#plugins' });
     await waitFor(function () { return cdp.eval('!!document.getElementById("in-src")'); }, 10000, 'pannello');
-    await cdp.eval('document.getElementById("installed-card").scrollIntoView();true');
+    await cdp.eval('(window.PanelSections.show("plugins"),document.getElementById("installed-card")).scrollIntoView();true');
     await hand.fill('#in-src', evil);
     await hand.click('#in-src-btn');
     dlg = await waitFor(function () { return cdp.eval('document.getElementById("confirm-dlg").open&&document.getElementById("cd-body").textContent'); }, 8000, 'esito').catch(function () { return ''; });

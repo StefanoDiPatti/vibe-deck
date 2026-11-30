@@ -8,7 +8,8 @@
   const $ = (id) => document.getElementById(id);
   const teaser = document.body.dataset.market === 'teaser';
 
-  const state = { packs: [], items: [], themes: [], tag: '', q: '' };
+  const PAGE = 24;
+  const state = { packs: [], items: [], themes: [], tag: '', q: '', limit: PAGE };
 
   class Item {
     constructor(raw, origin) {
@@ -91,7 +92,13 @@
     const items = state.items.filter((p) => p.matches(q, state.tag));
     $('packs').innerHTML = (teaser ? packs.slice(0, 6) : packs).map((p) => card(p, true)).join('') || '<p class="small">No pack matches.</p>';
     renderThemes();
-    if ($('cards')) $('cards').innerHTML = items.map((p) => card(p, false)).join('') || '<p class="small">Nothing found.</p>';
+    if ($('cards')) $('cards').innerHTML = items.slice(0, state.limit).map((p) => card(p, false)).join('') || '<p class="small">Nothing found.</p>';
+    const more = $('more');
+    if (more) {
+      const left = items.length - state.limit;
+      more.hidden = left <= 0;
+      more.textContent = 'Show ' + Math.min(PAGE, Math.max(left, 0)) + ' more · ' + Math.max(left, 0) + ' left';
+    }
     if ($('market-state')) {
       $('market-state').textContent = items.length + ' of ' + state.items.length + ' plugins · ' + packs.length + ' packs' +
         (q || state.tag ? ' match' : '') + ' · Install opens the control panel of your deck (Vibe Deck must be running on this PC)';
@@ -100,6 +107,7 @@
 
   function setTag(t, jump) {
     state.tag = t;
+    state.limit = PAGE;
     renderTags();
     render();
     const top = $('browse');
@@ -139,7 +147,8 @@
     const fromCard = t.classList.contains('tagb');
     setTag(fromCard && t.dataset.tag === state.tag ? '' : t.dataset.tag, fromCard);
   });
-  if ($('q')) $('q').addEventListener('input', () => { state.q = $('q').value.trim().toLowerCase(); render(); });
+  if ($('q')) $('q').addEventListener('input', () => { state.q = $('q').value.trim().toLowerCase(); state.limit = PAGE; render(); });
+  if ($('more')) $('more').addEventListener('click', () => { state.limit += PAGE; render(); });
   const pre = params.get('tag');
   if (pre) state.tag = pre;
   window.Site.deckSetting($('deck'));

@@ -90,7 +90,7 @@ html[data-theme="brutal"] .pill.warn { background: var(--hl); color: var(--on-hl
 html[data-theme="brutal"] .pill.bad { background: var(--bad-fill); color: var(--on-bad); }
 html[data-theme="brutal"] code { background: var(--hl); color: var(--on-hl); border-radius: 2px; }
 html[data-theme="brutal"] input[type=text], html[data-theme="brutal"] input[type=password] { border-width: 2px; }
-html[data-theme="brutal"] .btile { background: color-mix(in srgb, var(--c, var(--accent)) 45%, #fff); border: 3px solid var(--ink-line); border-radius: 6px; box-shadow: 4px 4px 0 var(--ink-line); overflow: visible; }
+html[data-theme="brutal"] .btile { background: color-mix(in srgb, var(--c, var(--accent)) 72%, #fff); border: 3px solid var(--ink-line); border-radius: 6px; box-shadow: 4px 4px 0 var(--ink-line); overflow: visible; }
 html[data-theme="brutal"] .bt-grid { padding: 0 4px 4px 0; }
 html[data-theme="brutal"] .btile .bs { opacity: .8; }
 html[data-theme="brutal"] .savebar { background: var(--ink); color: var(--on-ink); border-top: 3px solid var(--ink-line); }

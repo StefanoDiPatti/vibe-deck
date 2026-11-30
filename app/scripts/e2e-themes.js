@@ -98,7 +98,7 @@ async function main() {
     const api = (m, u, b) => s.api(m, u, b, CTRL);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1100, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__errors=window.__errors||[];window.addEventListener("error",function(e){window.__errors.push(e.message);});window.addEventListener("unhandledrejection",function(e){window.__errors.push(String(e.reason));});window.confirm=function(){return true;};' });
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#themes' });
     await waitFor(function () { return cdp.eval('document.querySelectorAll("#th-list [data-theme-row]").length===4'); }, 20000, 'elenco temi');
 
     report.group('Pannello: elenco dei temi');
@@ -110,7 +110,7 @@ async function main() {
     await cdp.send('Page.reload');
     await waitFor(function () { return cdp.eval('document.querySelectorAll("#th-list [data-theme-row]").length===5'); }, 20000, 'elenco con il nuovo');
     report.check('un tema tuo mostra stile, font e sfumatura', await cdp.eval('(function(){var t=document.querySelector("[data-theme-row=' + mine.id + ']").textContent;return /tuo/.test(t)&&/font serif/.test(t)&&/sfumatura/.test(t);})()'));
-    await cdp.eval('window.scrollTo(0, document.getElementById("themes-card").offsetTop - 10);true');
+    await cdp.eval('window.scrollTo(0, (window.PanelSections.show("themes"),document.getElementById("themes-card")).offsetTop - 10);true');
     await sleep(400);
     fs.writeFileSync(path.join(OUT, 'themes-panel.png'), Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
 
@@ -216,7 +216,7 @@ async function main() {
     await hand.click('#theme-pick [data-theme="' + (mine.id) + '"]');
     await sleep(300);
     report.check('tema salvato applicato al pannello', (await cdp.eval('getComputedStyle(document.body).backgroundColor')) === 'rgb(23, 17, 28)', await cdp.eval('getComputedStyle(document.body).backgroundColor'));
-    await cdp.eval('window.scrollTo(0, document.getElementById("themes-card").offsetTop - 10);true');
+    await cdp.eval('window.scrollTo(0, (window.PanelSections.show("themes"),document.getElementById("themes-card")).offsetTop - 10);true');
     await sleep(300);
     fs.writeFileSync(path.join(OUT, 'panel-custom-theme.png'), Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     await hand.click('#theme-pick [data-theme="brutal"]');

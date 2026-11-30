@@ -197,6 +197,8 @@ How a route works: it is an Express router, `req.body` is already the parsed JSO
 })();
 ```
 
+The card appears in the panel's **Plugin** section as its own tab, titled with the card's `<h2>`; no registration is needed. The panel itself is split into sections (Pagine, Claude, Automazioni, Plugin, Temi, Collega) by `control/sections.js`.
+
 `Panel` offers `$`, `esc` (always escape what you put in HTML), `icon`, `api(method, url, body)` (returns a Promise with the `data`, `url` is the absolute path such as `/api/control/<id>/settings`, a failure rejects with an `Error` whose message you can show with `toast(err.message, 'err')`), `toast(text, kind)` (`'ok'` or `'err'`), `card(id, html)`, `register(fn)` (runs on every refresh with the **full** info, so read `info.<id>`), `update(info)` (pass the full info that a route returned with `ctx.controlInfo()`) and `refresh()`. The control panel is in **Italian**: write the texts of the card in Italian. Reuse the existing classes (`card-head`, `hint`, `pill`, `btn`, `btn primary`, `small-btn`, `mk-list`, `mk-row`); put your own CSS in `control/<id>.css` with a plugin prefix.
 
 ## 5. A tablet widget (only if no shape fits)
