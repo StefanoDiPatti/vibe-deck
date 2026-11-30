@@ -42,7 +42,7 @@ async function main() {
 
     report.group('Pannello');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#deepseek-card' });
     const card = await waitFor(function () { return cdp.eval('(function(){var c=document.getElementById("ds-status");return c&&c.textContent;})()'); }, 20000, 'scheda DeepSeek').catch(function () { return ''; });
     report.check('scheda DeepSeek "da configurare" senza chiave', card === 'DA CONFIGURARE', card);
     await cdp.eval('(function(){document.getElementById("ds-key").value="sk-e2e-chiave-1234";document.getElementById("ds-save").click();return true;})()');
