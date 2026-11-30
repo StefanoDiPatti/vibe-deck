@@ -1,9 +1,9 @@
 # Vibe Deck
 
-**The Stream Deck from developer to developers.**
+**The open-source Stream Deck you can customize down to the last pixel, and run on the old tablet in your drawer.**
 
-Turn an **old Android tablet or the phone in your pocket** into a **wireless Stream Deck** for your PC.
-A small Node.js server runs on the PC (Windows or Linux); the tablet or phone opens a web page: nothing to install on it.
+Vibe Deck turns a **tablet or a phone** into a **wireless Stream Deck** for your PC, **even a very old one: it runs on Android 4**.
+A small Node.js server runs on the PC (Windows or Linux); the tablet or phone just opens a web page: nothing to install on it.
 
 <p align="center">
   <a href="https://github.com/StefanoDiPatti/vibe-deck/releases/latest"><img src="docs/screenshots/promo.gif" width="720" alt="Vibe Deck promo video: an old tablet becomes a Stream Deck"></a><br>
@@ -12,20 +12,31 @@ A small Node.js server runs on the PC (Windows or Linux); the tablet or phone op
 
 ![HOME page on the tablet: music, notes and PC diagnostics](docs/screenshots/tablet-main.png)
 
-## Features
+**Free, MIT-licensed, no account, no cloud**: everything stays on your PC and your network. [Try the live demo](https://stefanodipatti.github.io/vibe-deck/demo/) · [Website](https://stefanodipatti.github.io/vibe-deck/) · [Market](https://stefanodipatti.github.io/vibe-deck/market.html)
 
-- **Buttons** you configure: apps, shortcuts, text, macros, commands. A green dot shows when the app is already running.
-- **Music**: cover art, queue, seek, shuffle, repeat and per-app volume (Apple Music and YouTube in the browser, Spotify, VLC...).
-- **PC status**: CPU, RAM, NVIDIA GPU (load, temperature, VRAM) and network.
-- **Discord**: servers, voice channels, who is talking, mute, webcam and Go Live.
-- **Audio**: default output and microphone, volume of every app.
-- **Screens**: which monitor apps open on, window zones (like Snap), virtual desktops, drag windows around.
-- **Claude Code**: the desktop app sessions grouped by section; type or dictate on the tablet and the message is sent on the PC. Subscription usage.
-- **Games** picked from the control panel, with their own icons. **Email** from Thunderbird, read-only.
-- **TODO** on Windows Sticky Notes (or a local list on Linux), with dictation. GitHub, Ollama, DeepSeek, Viber, shortcuts for Blender and DaVinci Resolve. Calendar (ICS), Wake-on-LAN, smart home through Home Assistant, page templates, webhooks, when→then rules and Claude Code permissions from the tablet.
-- **Four themes** (Classic, Material, Neon Elgato, Neo-brutalist) on the tablet and in the PC control panel.
-- **Tablet UI in English or Italian**, switched from the gear in the top bar.
-- **Control panel** on the PC to arrange pages and buttons by drag and drop, and a **QR code** to connect a phone.
+## Why Vibe Deck
+
+### 1. Open source, and you can change everything
+
+- **Your pages, your buttons.** Arrange the bottom bar, the buttons of every page and a **HOME** made of widgets on a grid, by drag and drop in the PC control panel, with a **live preview of the real tablet**.
+- **Make your own widgets, with no code.** The [widget editor](https://stefanodipatti.github.io/vibe-deck/create.html) on the website writes the JSON for you: pick a shape (big number, bars, on/off, text, buttons, list, slider, voice commands or a **free canvas** where you place texts, numbers, icons and bars anywhere), a data source (your PC, an internet address without keys, a file, a command, a value pushed by a script) and what a tap does.
+- **Make your own themes.** Four styles (Classic, Material, Neon Elgato, Neo-brutalist) × a 10-color palette, plus **fonts** (system or your own file), **gradients**, a **background image** with its own opacity, **translucent panels** over it, six included backgrounds, preset palettes and **Mix colors**. The [theme editor](https://stefanodipatti.github.io/vibe-deck/themes.html) previews on the real tablet.
+- **Plugins and a market.** Every extra feature is a plugin; packs (Developer, Gaming, Creative, PC, Streaming...) turn on groups of them, and the [market](https://stefanodipatti.github.io/vibe-deck/market.html) adds widgets and themes with one click (JSON only, checked before it goes in). You can also install plugins with code from a GitHub link or a ZIP, after seeing what they ask for.
+- **Automate it.** Incoming **webhooks** (scripts, Home Assistant, IFTTT), **when → then rules**, **page templates**, voice commands, and an [AGENTS.md](AGENTS.md) so an AI assistant can write widgets and plugins for you.
+
+### 2. It runs on almost anything, including very old devices
+
+- The tablet client is **plain ES5**: no framework, no flexbox. It is built for the **Android 4 browser** and stays light on battery (the tablet only draws, the PC does the work).
+- It works the same on **newer tablets and on phones** (landscape and portrait), from any modern browser, and a QR code connects them.
+- **Made for a device left on a desk**: screensaver clock, optional Smart Stack (switches page by itself), burn-in protection for OLED screens, and a **stand-by with clock** when the PC is off, which wakes by itself when it comes back.
+
+### 3. It does the things a developer's desk needs
+
+- **Buttons** for apps, shortcuts, text, macros and commands (a green dot shows when an app is running), plus sounds on every tap.
+- **Music** with cover art, queue, seek and per-app volume (Apple Music and YouTube in the browser, Spotify, VLC...). **Audio** mixer, **Screens** with window zones and virtual desktops, **PC status** (CPU, RAM, GPU, network, disks, weather).
+- **Claude Code**: sessions of the desktop app on the tablet, usage, and **permission requests on the tablet** (Allow / Deny, with an automatic jump to the CLAUDE page). Also GitHub with deployments, Ollama, DeepSeek, Viber, OBS, Twitch, League of Legends, Blender, DaVinci Resolve, Unreal.
+- **Discord** (servers, voice, mute, camera), **Games**, **Email** from Thunderbird (read-only), **TODO** (Windows Sticky Notes or a local list), **Calendar** (ICS), **Wake-on-LAN**, **smart home** through Home Assistant.
+- **English or Italian** on the tablet, switched from the gear.
 
 | Buttons (APPS page) | Claude Code sessions |
 |---|---|
@@ -67,7 +78,7 @@ git clone https://github.com/StefanoDiPatti/vibe-deck.git
 cd vibe-deck/app
 ```
 
-(or download the ZIP from GitHub and extract it; everything you need is in the `app/` folder).
+(or download the ZIP of the [latest release](https://github.com/StefanoDiPatti/vibe-deck/releases/latest) and extract it; everything you need is in the `app/` folder).
 
 Just want a look? `npm run demo` (in `app/`, after `npm install`) starts a deck with **fake data** at
 `http://127.0.0.1:8790/?t=DEMO1234`, without touching your configuration.
@@ -205,19 +216,20 @@ On the first run the bar holds HOME, MUSIC, APPS, SCREENS and AUDIO (see *What y
 
 ## The control panel
 
-It opens on the PC (double-click the **Vibe Deck** icon). From here:
+It opens on the PC (double-click the **Vibe Deck** icon). A bar at the top splits it into sections, one open at a time (the panel itself is in Italian; the labels are quoted as they appear):
 
-- **Pages**: drag them to change the order of the bar, move them between *Nella barra* (in the bar) and *Disponibili* (available); the star picks the start page.
-- **HOME**: build the HOME page on the tablet grid. From the catalog on the right (one widget per page: Music, Notes and TODO,
-  Diagnostics, Clock, Claude usage, GitHub, Email, Audio, Discord (room and microphone), Virtual desktops, Viber projects
-  and Viber tasks, Ollama, Games, plus plugin widgets) a tap puts the widget in the first free spot. **Drag** a widget
-  to move it, drag its **edges and corners** to resize it: it snaps to cells, stops against the others
-  and never goes below its minimum size. Dashed cells are free. **Salva HOME** saves; *Torna alla HOME predefinita* resets everything.
-- **Page buttons**: reorder or hide them; the grid adapts by itself. **Salva sul tablet** and the tablet updates.
-- **Games**: *Aggiungi un gioco* (add a game) opens the file picker; choose name and icon (the file's own or one found on the web).
-- **Email**: Thunderbird status, accounts found and which ones to show on the tablet.
-- **Discord**: connection and authorization.
-- **QR code** to connect a phone or tablet, and the panel **theme**.
+- **Pagine** (pages): the order of the bottom bar (drag between *Nella barra* and *Disponibili*, the star picks the start page), the **HOME** editor with a live preview of the tablet, the **page buttons** (reorder or hide; *Salva sul tablet* and the tablet updates), page templates, and the **QR code** to connect a phone or tablet.
+  - **HOME**: build it on the tablet grid. From the catalog on the right (Music, Notes and TODO, Diagnostics, Clock, Weather, Disks, Volume, Claude usage, GitHub, Email, Audio, Discord, Virtual desktops, Viber, Ollama, Games, plus plugin widgets) a tap puts the widget in the first free spot. **Drag** a widget to move it, drag its **edges and corners** to resize it. **Salva HOME** saves; *Torna alla HOME predefinita* resets everything.
+- **Claude**: connect Claude Code so permission requests appear on the tablet, and choose how long before the tablet jumps to the CLAUDE page by itself.
+- **Automazioni**: incoming webhooks and *when → then* rules.
+- **Plugin**: install a plugin (GitHub link, ZIP or folder), turn packs and plugins on or off, and one tab per plugin that has settings (Games, Email, Discord, OBS, Twitch, Calendar, Wake-on-LAN, Home Assistant, DeepSeek...). Installing a plugin adds its tab by itself.
+- **Temi**: your themes, the ones shown on the tablet, and links to the theme editor and the theme market.
+
+The panel has its own theme picker at the top right.
+
+| Themes | Plugins |
+|---|---|
+| ![Control panel, Themes section](docs/screenshots/pannello-temi.png) | ![Control panel, Plugins section](docs/screenshots/pannello-plugin.png) |
 
 ## Services to connect
 
