@@ -235,7 +235,7 @@
   }
 
   function tileHtml(t, on) {
-    return '<div class="btile" data-id="' + esc(t.id) + '" style="--c:' + esc(t.color || '#1d2835') + (on && t.w > 1 ? ';grid-column:span ' + t.w : '') + (on && t.h > 1 ? ';grid-row:span ' + t.h : '') + '" title="' + esc(t.label + (t.sub ? ' · ' + t.sub : '')) + '">' +
+    return '<div class="btile" data-id="' + esc(t.id) + '" style="' + (t.color ? '--c:' + esc(t.color) : '') + (on && t.w > 1 ? ';grid-column:span ' + t.w : '') + (on && t.h > 1 ? ';grid-row:span ' + t.h : '') + '" title="' + esc(t.label + (t.sub ? ' · ' + t.sub : '')) + '">' +
       (t.icon ? '<span class="bi">' + icon(t.icon) + '</span>' : '') +
       '<span class="bl">' + esc(t.label || t.id) + '</span>' +
       (t.sub ? '<span class="bs">' + esc(t.sub) + '</span>' : '') +
@@ -246,8 +246,6 @@
   function renderButtons() {
     const list = info.buttons || [];
     $('buttons-card').hidden = !list.length;
-    const os = info.platform === 'win32' || info.platform === 'windows' ? 'Windows' : info.platform === 'linux' ? 'Linux' : info.platform;
-    $('os-pill').textContent = os ? 'PULSANTI PER ' + String(os).toUpperCase() : '';
     if (!list.length) return;
     if (!bpage(btPage)) btPage = list[0].id;
     const chips = list.filter((b) => b.id === 'apps').concat(list.filter((b) => b.id !== 'apps'));
