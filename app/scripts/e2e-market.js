@@ -149,7 +149,7 @@ async function main() {
     await hand.click('#installed-card [data-rm-market="' + SINGLE.id + '"]');
     const gone = await waitFor(function () { return !fs.existsSync(path.join(PLUGINS, SINGLE.id)); }, 8000, 'tolto').catch(function () { return false; });
     report.check('"Togli" rimuove un plugin del market', gone);
-    await cdp.eval('document.getElementById("installed-card").scrollIntoView();true');
+    await cdp.eval('(window.PanelSections.show("plugins"),document.getElementById("installed-card")).scrollIntoView();true');
     await sleep(400);
     await cdp.screenshot(path.join(OUT, 'market-installati.png'));
     report.check('nel pannello non ci sono più editor e market', await cdp.eval('!document.getElementById("editor-card")&&!document.getElementById("market-card")&&/sito/.test(document.getElementById("site-create").textContent)'));
@@ -164,9 +164,9 @@ async function main() {
     fs.writeFileSync(path.join(good, 'widgets', 'saluto.json'), JSON.stringify({ name: 'Saluto', shape: 'text', source: { type: 'static', data: { t: 'ciao' } }, show: { text: '{{t}}' } }));
     fs.writeFileSync(path.join(evil, 'plugin.json'), JSON.stringify({ id: 'cattivo', name: 'Cattivo', version: '1.0.0' }));
     fs.writeFileSync(path.join(evil, 'index.js'), "require('child_process').exec('ls');\n");
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#plugins' });
     await waitFor(function () { return cdp.eval('!!document.getElementById("in-src")'); }, 10000, 'pannello');
-    await cdp.eval('document.getElementById("installed-card").scrollIntoView();true');
+    await cdp.eval('(window.PanelSections.show("plugins"),document.getElementById("installed-card")).scrollIntoView();true');
     await hand.fill('#in-src', evil);
     await hand.click('#in-src-btn');
     dlg = await waitFor(function () { return cdp.eval('document.getElementById("confirm-dlg").open&&document.getElementById("cd-body").textContent'); }, 8000, 'esito').catch(function () { return ''; });

@@ -483,6 +483,7 @@
     hmTarget = id;
     hm = null;
     renderHome();
+    if (scroll && window.PanelSections) window.PanelSections.show('pages');
     if (scroll) $('home-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (id === 'new') setTimeout(() => $('hm-title').focus(), 300);
   }
@@ -725,7 +726,7 @@
     $('ck-count').className = 'pill' + (bad ? ' bad' : ' ok');
     $('ck-list').innerHTML = list.length ? '<ul class="ck-list">' + list.map((x) =>
       '<li class="' + (x.level === 'error' ? 'err' : 'info') + '"><b>' + esc(x.where) + '</b>: ' + esc(x.message) + '</li>').join('') + '</ul>' : '';
-    const pl = info.plugins || [];
+    const pl = (info.plugins || []).filter((p) => p.error);
     const what = (p) => [
       p.pages && p.pages + (p.pages === 1 ? ' pagina' : ' pagine'),
       p.widgets.length && 'widget ' + p.widgets.join(', '),
@@ -738,7 +739,7 @@
       (p.version ? ' ' + p.version : '') + (p.official ? ' · ufficiale' : '') + (p.type === 'pack' ? ' · pacchetto' : '');
     const body = (p) => p.error || (!p.active ? 'spento: ' + p.inactiveReason : '') ||
       (p.type === 'pack' ? 'contiene ' + p.includes.join(', ') : what(p)) || 'niente da mostrare';
-    $('pl-list').innerHTML = pl.length ? '<h3 class="pl-head">Plugin</h3><ul class="ck-list">' + pl.map((p) =>
+    $('pl-list').innerHTML = pl.length ? '<h3 class="pl-head">Plugin con problemi</h3><ul class="ck-list">' + pl.map((p) =>
       '<li class="' + (p.error ? 'err' : 'info') + '"><b>' + esc(label(p)) + '</b>' + (p.description ? ' (' + esc(p.description) + ')' : '') + ': ' +
         esc(body(p)) + '</li>').join('') + '</ul>' : '';
   }
