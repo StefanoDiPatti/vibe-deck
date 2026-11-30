@@ -749,7 +749,7 @@ write widgets, plugins or pages, have it read [AGENTS.md](AGENTS.md): architectu
 ## Support the project
 
 Vibe Deck is free and MIT-licensed, built and maintained by one person. If it is useful to you, you can support it with
-[GitHub Sponsors](https://github.com/sponsors/StefanoDiPatti). Stars, bug reports, widgets for the market and word of mouth help just as much.
+[GitHub Sponsors](https://github.com/sponsors/StefanoDiPatti) or a one-off tip on [PayPal](https://paypal.me/StefanoDiPatti). Stars, bug reports, widgets for the market and word of mouth help just as much.
 
 ## License
 
