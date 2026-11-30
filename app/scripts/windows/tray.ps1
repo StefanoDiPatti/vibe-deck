@@ -9,6 +9,13 @@ $DataDir = Join-Path $Root 'data'
 $Log = Join-Path $DataDir 'dock.log'
 $Runtime = Join-Path $DataDir 'runtime.json'
 
+function T([string]$it, [string]$en) {
+  $lang = $env:DOCK_LANG
+  if (-not $lang) { $lang = (Get-UICulture).TwoLetterISOLanguageName }
+  if ($lang -eq 'it') { return $it }
+  return $en
+}
+
 function Show-Message([string]$text, [string]$icon = 'Information') {
   [void][System.Windows.Forms.MessageBox]::Show($text, 'Vibe Deck', 'OK', $icon)
 }
@@ -30,7 +37,7 @@ if (-not $mutex.WaitOne(0)) {
 
 $node = Get-Command node.exe -ErrorAction SilentlyContinue
 if (-not $node) {
-  Show-Message "Node.js non trovato. Avvia start.bat dalla cartella del progetto per installarlo." 'Error'
+  Show-Message (T 'Node.js non trovato. Avvia start.bat dalla cartella del progetto per installarlo.' 'Node.js not found. Run start.bat from the project folder to install it.') 'Error'
   exit 1
 }
 $node = $node.Source
@@ -89,8 +96,8 @@ function Start-Dock {
   $psi.CreateNoWindow = $true
   $script:proc = [System.Diagnostics.Process]::Start($psi)
   $tray.Icon = $iconOn
-  $tray.Text = 'Vibe Deck - avvio...'
-  $statusItem.Text = 'Vibe Deck - avvio in corso'
+  $tray.Text = (T 'Vibe Deck - avvio...' 'Vibe Deck - starting...')
+  $statusItem.Text = (T 'Vibe Deck - avvio in corso' 'Vibe Deck - starting')
 }
 
 function Stop-Dock {
@@ -100,8 +107,8 @@ function Stop-Dock {
     $script:proc.WaitForExit(5000) | Out-Null
   }
   $tray.Icon = $iconOff
-  $tray.Text = 'Vibe Deck - ferma'
-  $statusItem.Text = 'Vibe Deck - ferma'
+  $tray.Text = (T 'Vibe Deck - ferma' 'Vibe Deck - stopped')
+  $statusItem.Text = (T 'Vibe Deck - ferma' 'Vibe Deck - stopped')
 }
 
 function Get-TabletInfo {
@@ -109,12 +116,12 @@ function Get-TabletInfo {
   $token = Read-EnvValue 'DOCK_TOKEN'
   $lines = @()
   if ($rt -and $rt.urls) {
-    $lines += 'Apri sul tablet:'
+    $lines += (T 'Apri sul tablet:' 'Open on the tablet:')
     foreach ($u in $rt.urls) { $lines += '   ' + $u }
-    if ($token) { $lines += ''; $lines += 'Codice di accesso: ' + $token; $lines += ''; $lines += 'Link diretto: ' + $rt.urls[0] + '/?t=' + $token }
+    if ($token) { $lines += ''; $lines += (T 'Codice di accesso: ' 'Access code: ') + $token; $lines += ''; $lines += (T 'Link diretto: ' 'Direct link: ') + $rt.urls[0] + '/?t=' + $token }
   } else {
-    $lines += 'Indirizzo non ancora disponibile (la dock sta partendo o si e'' fermata).'
-    $lines += 'Controlla il log dal menu.'
+    $lines += (T 'Indirizzo non ancora disponibile (la dock sta partendo o si e'' fermata).' 'Address not available yet (the deck is starting or has stopped).')
+    $lines += (T 'Controlla il log dal menu.' 'Check the log from the menu.')
   }
   return ($lines -join "`r`n")
 }
@@ -128,31 +135,31 @@ $statusItem = $menu.Items.Add('Vibe Deck')
 $statusItem.Enabled = $false
 [void]$menu.Items.Add('-')
 
-$panelItem = $menu.Items.Add('Pannello di controllo')
+$panelItem = $menu.Items.Add((T 'Pannello di controllo' 'Control panel'))
 $panelItem.Font = New-Object System.Drawing.Font($panelItem.Font, [System.Drawing.FontStyle]::Bold)
 $panelItem.Add_Click({ Open-Panel })
 
-$openItem = $menu.Items.Add('Apri la dock su questo PC')
+$openItem = $menu.Items.Add((T 'Apri la dock su questo PC' 'Open the deck on this PC'))
 $openItem.Add_Click({ Start-Process ('http://127.0.0.1:' + (Get-Port) + '/?t=' + (Read-EnvValue 'DOCK_TOKEN')) })
 
-$infoItem = $menu.Items.Add('Indirizzo e codice per il tablet...')
+$infoItem = $menu.Items.Add((T 'Indirizzo e codice per il tablet...' 'Address and code for the tablet...'))
 $infoItem.Add_Click({
   $text = Get-TabletInfo
   try { [System.Windows.Forms.Clipboard]::SetText($text) } catch { }
-  Show-Message ($text + "`r`n`r`n(copiato negli appunti)")
+  Show-Message ($text + "`r`n`r`n" + (T '(copiato negli appunti)' '(copied to the clipboard)'))
 })
 
-$logItem = $menu.Items.Add('Apri il log')
+$logItem = $menu.Items.Add((T 'Apri il log' 'Open the log'))
 $logItem.Add_Click({ if (Test-Path $Log) { Start-Process notepad.exe -ArgumentList ('"' + $Log + '"') } })
 
-$folderItem = $menu.Items.Add('Apri la cartella della dock')
+$folderItem = $menu.Items.Add((T 'Apri la cartella della dock' 'Open the deck folder'))
 $folderItem.Add_Click({ Start-Process explorer.exe -ArgumentList ('"' + $Root + '"') })
 
 [void]$menu.Items.Add('-')
-$restartItem = $menu.Items.Add('Riavvia')
+$restartItem = $menu.Items.Add((T 'Riavvia' 'Restart'))
 $restartItem.Add_Click({ Stop-Dock; Start-Dock })
 
-$exitItem = $menu.Items.Add('Chiudi Vibe Deck')
+$exitItem = $menu.Items.Add((T 'Chiudi Vibe Deck' 'Quit Vibe Deck'))
 $exitItem.Add_Click({
   Stop-Dock
   $timer.Stop()
@@ -175,13 +182,13 @@ $timer.Add_Tick({
     $script:stopping = $true
     $tray.Icon = $iconOff
     if ($code -eq 3) {
-      $tray.ShowBalloonTip(6000, 'Vibe Deck', 'La porta e'' gia'' in uso: la dock e'' gia'' avviata in un''altra finestra?', 'Warning')
-      $tray.Text = 'Vibe Deck - porta occupata'
-      $statusItem.Text = 'Vibe Deck - porta occupata'
+      $tray.ShowBalloonTip(6000, 'Vibe Deck', (T 'La porta e'' gia'' in uso: la dock e'' gia'' avviata in un''altra finestra?' 'The port is already in use: is Vibe Deck already running in another window?'), 'Warning')
+      $tray.Text = (T 'Vibe Deck - porta occupata' 'Vibe Deck - port in use')
+      $statusItem.Text = (T 'Vibe Deck - porta occupata' 'Vibe Deck - port in use')
     } else {
-      $tray.ShowBalloonTip(6000, 'Vibe Deck', 'La dock si e'' fermata. Apri il log dal menu dell''icona.', 'Error')
-      $tray.Text = 'Vibe Deck - ferma'
-      $statusItem.Text = 'Vibe Deck - ferma (vedi log)'
+      $tray.ShowBalloonTip(6000, 'Vibe Deck', (T 'La dock si e'' fermata. Apri il log dal menu dell''icona.' 'Vibe Deck stopped. Open the log from the menu of the icon.'), 'Error')
+      $tray.Text = (T 'Vibe Deck - ferma' 'Vibe Deck - stopped')
+      $statusItem.Text = (T 'Vibe Deck - ferma (vedi log)' 'Vibe Deck - stopped (see log)')
     }
     return
   }
@@ -190,13 +197,13 @@ $timer.Add_Tick({
     if ($rt -and $rt.urls -and ([datetime]$rt.startedAt) -ge $script:startedAt.AddSeconds(-5)) {
       $script:announced = $true
       $url = $rt.urls[0]
-      $tray.Text = 'Vibe Deck - attiva'
-      $statusItem.Text = 'Vibe Deck - attiva su ' + $url
+      $tray.Text = (T 'Vibe Deck - attiva' 'Vibe Deck - running')
+      $statusItem.Text = (T 'Vibe Deck - attiva su ' 'Vibe Deck - running at ') + $url
       if ($Panel) {
         $script:Panel = $false
         Open-Panel
       } else {
-        $tray.ShowBalloonTip(4000, 'Vibe Deck attiva', 'Sul tablet: ' + $url + "`nDoppio clic sull'icona: pannello di controllo.", 'Info')
+        $tray.ShowBalloonTip(4000, (T 'Vibe Deck attiva' 'Vibe Deck is running'), (T 'Sul tablet: ' 'On the tablet: ') + $url + "`n" + (T 'Doppio clic sull''icona: pannello di controllo.' 'Double click the icon: control panel.'), 'Info')
       }
     }
   }

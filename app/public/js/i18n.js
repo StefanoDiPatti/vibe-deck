@@ -2,12 +2,22 @@ var I18n = (function () {
   'use strict';
 
   var lang = 'it';
-  try { lang = JSON.parse(window.localStorage.getItem('dock:lang') || '"it"') === 'en' ? 'en' : 'it'; } catch (e) { lang = 'it'; }
+  function browserLang() {
+    var nav = window.navigator;
+    if (!nav) return 'it';
+    var ua = /Android [1-4][^;]*; ([a-z]{2})[-_][a-z]{2}/i.exec(nav.userAgent || '');
+    var l = String((ua && ua[1]) || nav.language || nav.userLanguage || '').toLowerCase();
+    return l.indexOf('it') === 0 ? 'it' : 'en';
+  }
+  try {
+    var saved = window.localStorage.getItem('dock:lang');
+    lang = saved ? (JSON.parse(saved) === 'en' ? 'en' : 'it') : browserLang();
+  } catch (e) { lang = browserLang(); }
   var dict = {};
   var rules = [];
 
   function add(map) {
-    for (var k in map) if (map.hasOwnProperty(k)) dict[String(k).toLowerCase()] = map[k];
+    for (var k in map) if (map.hasOwnProperty(k)) dict[String(k).toLowerCase().replace(/\s+/g, ' ')] = map[k];
   }
   function addRules(list) { for (var i = 0; i < list.length; i++) rules.push(list[i]); }
 
@@ -18,7 +28,7 @@ var I18n = (function () {
     return out;
   }
   function one(s) {
-    var k = s.toLowerCase();
+    var k = s.toLowerCase().replace(/\s+/g, ' ');
     if (dict.hasOwnProperty(k)) return cased(s, dict[k]);
     for (var i = 0; i < rules.length; i++) {
       if (rules[i][0].test(s)) return s.replace(rules[i][0], rules[i][1]);
@@ -28,7 +38,7 @@ var I18n = (function () {
   function t(s) {
     if (lang !== 'en' || s === null || s === undefined) return s;
     var str = String(s), core = str.replace(/^\s+|\s+$/g, '');
-    if (!core || core.length > 400) return str;
+    if (!core || core.length > 700) return str;
     var out = one(core);
     if (out === null && core.indexOf('· ') === 0) { var rest = t(core.slice(2)); if (rest !== core.slice(2)) out = '· ' + rest; }
     if (out === null && /\S\s+·\s+\S/.test(core)) {
@@ -40,7 +50,7 @@ var I18n = (function () {
     return str.replace(core, out);
   }
 
-  var ATTRS = ['placeholder', 'title'];
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'label'];
   var NOTR_DEPTH = 4;
   function keptAsIs(n) {
     for (var p = n.parentNode, i = 0; p && p.nodeType === 1 && i < NOTR_DEPTH; p = p.parentNode, i++) {

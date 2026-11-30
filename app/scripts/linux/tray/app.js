@@ -4,6 +4,7 @@ const { Menu, SEPARATOR } = require('./menu');
 const { StatusNotifierItem } = require('./item');
 const { DockController } = require('./dock');
 const { Desktop } = require('./desktop');
+const { tr } = require('../../../server/locale');
 
 const SINGLE_INSTANCE_NAME = 'org.vibedeck.Tray';
 const DO_NOT_QUEUE = 4;
@@ -22,14 +23,14 @@ class TrayApp {
     this.menu = new Menu([
       { key: 'status', label: 'Vibe Deck', enabled: false },
       SEPARATOR,
-      { key: 'panel', label: 'Pannello di controllo', onClick: function () { self.desktop.open(self.dock.panelUrl()); } },
-      { key: 'open', label: 'Apri la dock su questo PC', onClick: function () { self.desktop.open(self.dock.dockUrl()); } },
-      { key: 'info', label: 'Indirizzo e codice per il tablet...', onClick: function () { self.showInfo(); } },
-      { key: 'log', label: 'Apri il log', onClick: function () { self.desktop.open(self.dock.logFile()); } },
-      { key: 'folder', label: 'Apri la cartella della dock', onClick: function () { self.desktop.open(self.root); } },
+      { key: 'panel', label: tr('Pannello di controllo', 'Control panel'), onClick: function () { self.desktop.open(self.dock.panelUrl()); } },
+      { key: 'open', label: tr('Apri la dock su questo PC', 'Open the deck on this PC'), onClick: function () { self.desktop.open(self.dock.dockUrl()); } },
+      { key: 'info', label: tr('Indirizzo e codice per il tablet...', 'Address and code for the tablet...'), onClick: function () { self.showInfo(); } },
+      { key: 'log', label: tr('Apri il log', 'Open the log'), onClick: function () { self.desktop.open(self.dock.logFile()); } },
+      { key: 'folder', label: tr('Apri la cartella della dock', 'Open the deck folder'), onClick: function () { self.desktop.open(self.root); } },
       SEPARATOR,
-      { key: 'restart', label: 'Riavvia', onClick: function () { self.dock.restart(); } },
-      { key: 'quit', label: 'Chiudi Vibe Deck', onClick: function () { self.quit(); } }
+      { key: 'restart', label: tr('Riavvia', 'Restart'), onClick: function () { self.dock.restart(); } },
+      { key: 'quit', label: tr('Chiudi Vibe Deck', 'Quit Vibe Deck'), onClick: function () { self.quit(); } }
     ]);
     this.item = new StatusNotifierItem(this.bus, this.menu, { id: 'vibe-deck', title: 'Vibe Deck' });
     this.item.on('activate', function () { self.desktop.open(self.dock.panelUrl()); });
@@ -63,29 +64,29 @@ class TrayApp {
   }
 
   paintBusy() {
-    this.menu.update('status', { label: 'Vibe Deck - avvio in corso' });
+    this.menu.update('status', { label: tr('Vibe Deck - avvio in corso', 'Vibe Deck - starting') });
   }
 
   paint(state) {
     if (state.running) {
-      const where = state.url ? ' su ' + state.url : '';
-      this.menu.update('status', { label: 'Vibe Deck - attiva' + where });
-      this.item.set('on', 'Vibe Deck - attiva' + where);
+      const where = state.url ? tr(' su ', ' at ') + state.url : '';
+      this.menu.update('status', { label: tr('Vibe Deck - attiva', 'Vibe Deck - running') + where });
+      this.item.set('on', tr('Vibe Deck - attiva', 'Vibe Deck - running') + where);
       if (!this.announced) {
         this.announced = true;
-        this.desktop.notify('Vibe Deck attiva', (state.url ? 'Sul tablet: ' + state.url + '\n' : '') + 'Clic sull\'icona: pannello di controllo.');
+        this.desktop.notify(tr('Vibe Deck attiva', 'Vibe Deck is running'), (state.url ? tr('Sul tablet: ', 'On the tablet: ') + state.url + '\n' : '') + tr('Clic sull\'icona: pannello di controllo.', 'Click the icon: control panel.'));
       }
     } else {
       this.announced = false;
-      this.menu.update('status', { label: 'Vibe Deck - ferma' });
-      this.item.set('off', 'Vibe Deck - ferma');
+      this.menu.update('status', { label: tr('Vibe Deck - ferma', 'Vibe Deck - stopped') });
+      this.item.set('off', tr('Vibe Deck - ferma', 'Vibe Deck - stopped'));
     }
   }
 
   showInfo() {
     const text = this.dock.tabletInfo();
     const copied = this.desktop.copy(text);
-    this.desktop.message(text + (copied ? '\n\n(copiato negli appunti)' : ''));
+    this.desktop.message(text + (copied ? tr('\n\n(copiato negli appunti)', '\n\n(copied to the clipboard)') : ''));
   }
 
   async quit() {

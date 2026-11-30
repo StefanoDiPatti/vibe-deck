@@ -4,6 +4,7 @@ const http = require('http');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { spawn } = require('child_process');
+const { tr } = require('../../../server/locale');
 
 function readEnvValue(root, name) {
   try {
@@ -82,13 +83,13 @@ class DockController extends EventEmitter {
     const token = readEnvValue(this.root, 'DOCK_TOKEN');
     const lines = [];
     if (rt && rt.urls && rt.urls.length) {
-      lines.push('Apri sul tablet:');
+      lines.push(tr('Apri sul tablet:', 'Open on the tablet:'));
       rt.urls.forEach(function (u) { lines.push('   ' + u); });
       if (token) {
-        lines.push('', 'Codice di accesso: ' + token, '', 'Link diretto: ' + rt.urls[0] + '/?t=' + token);
+        lines.push('', tr('Codice di accesso: ', 'Access code: ') + token, '', tr('Link diretto: ', 'Direct link: ') + rt.urls[0] + '/?t=' + token);
       }
     } else {
-      lines.push('Indirizzo non ancora disponibile (la dock sta partendo o si è fermata).', 'Controlla il log dal menu.');
+      lines.push(tr('Indirizzo non ancora disponibile (la dock sta partendo o si è fermata).', 'Address not available yet (the deck is starting or has stopped).'), tr('Controlla il log dal menu.', 'Check the log from the menu.'));
     }
     return lines.join('\n');
   }

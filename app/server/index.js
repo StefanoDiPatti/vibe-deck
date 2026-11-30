@@ -1,5 +1,6 @@
 const os = require('os');
 const path = require('path');
+const { tr } = require('./locale');
 require('./env').loadEnv();
 
 const express = require('express');
@@ -515,33 +516,33 @@ function banner() {
   const token = (process.env.DOCK_TOKEN || '').trim();
   const line = '─'.repeat(52);
   console.log('\n' + line);
-  console.log('  VIBE DECK ' + pkg.version + '   (' + platform.name + ', porta ' + PORT + ')');
+  console.log('  VIBE DECK ' + pkg.version + '   (' + platform.name + tr(', porta ', ', port ') + PORT + ')');
   console.log(line);
-  if (!ips.length) console.log('  Nessuna rete locale trovata: il tablet non potrà collegarsi.');
+  if (!ips.length) console.log(tr('  Nessuna rete locale trovata: il tablet non potrà collegarsi.', '  No local network found: the tablet cannot connect.'));
   ips.forEach(function (ip, i) {
     const url = 'http://' + ip.address + ':' + PORT;
-    console.log((i === 0 ? '  Apri sul tablet:  ' : '  oppure:          ') + url + '   (' + ip.name + ')');
+    console.log((i === 0 ? tr('  Apri sul tablet:  ', '  Open on the tablet:  ') : tr('  oppure:          ', '  or:                  ')) + url + '   (' + ip.name + ')');
   });
   if (token) {
-    console.log('  Codice di accesso: ' + token);
-    if (ips[0]) console.log('  Link diretto (salva il codice):  http://' + ips[0].address + ':' + PORT + '/?t=' + token);
+    console.log(tr('  Codice di accesso: ', '  Access code: ') + token);
+    if (ips[0]) console.log(tr('  Link diretto (salva il codice):  ', '  Direct link (saves the code):  ') + 'http://' + ips[0].address + ':' + PORT + '/?t=' + token);
     if (ips[0] && process.stdout.isTTY && process.env.DOCK_SERVICE !== '1' && process.env.DOCK_NO_QR !== '1') {
       try {
-        console.log('\n  Inquadra con il telefono o il tablet:');
+        console.log(tr('\n  Inquadra con il telefono o il tablet:', '\n  Scan with the phone or the tablet:'));
         console.log(pairing.terminal(pairing.links(PORT)[0].link, '  '));
       } catch (e) { log.debug('server', 'QR non stampato: ' + e.message); }
     }
   } else {
-    console.log('  ATTENZIONE: DOCK_TOKEN vuoto, chiunque in rete può usare la dock.');
+    console.log(tr('  ATTENZIONE: DOCK_TOKEN vuoto, chiunque in rete può usare la dock.', '  WARNING: DOCK_TOKEN is empty, anyone on the network can use the deck.'));
   }
-  console.log('  Pannello di controllo (solo da questo PC):  http://127.0.0.1:' + PORT + '/control');
+  console.log(tr('  Pannello di controllo (solo da questo PC):  ', '  Control panel (from this PC only):  ') + 'http://127.0.0.1:' + PORT + '/control');
   const caps = platform.capabilities();
-  (caps.notes || []).forEach(function (n) { console.log('  Nota: ' + n); });
-  config.errors().forEach(function (e) { console.log('  ERRORE CONFIG: ' + e); });
+  (caps.notes || []).forEach(function (n) { console.log(tr('  Nota: ', '  Note: ') + n); });
+  config.errors().forEach(function (e) { console.log(tr('  ERRORE CONFIG: ', '  CONFIG ERROR: ') + e); });
   console.log(line);
   console.log(process.env.DOCK_SERVICE === '1'
-    ? '  In background: icona vicino all\'orologio per chiudere.\n'
-    : '  Ctrl+C per fermare.\n');
+    ? tr('  In background: icona vicino all\'orologio per chiudere.\n', '  In the background: use the icon next to the clock to quit.\n')
+    : tr('  Ctrl+C per fermare.\n', '  Ctrl+C to stop.\n'));
   try {
     const fs = require('fs');
     if (!fs.existsSync(paths.DATA_DIR)) fs.mkdirSync(paths.DATA_DIR, { recursive: true });
