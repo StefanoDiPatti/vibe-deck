@@ -25,6 +25,8 @@
     </div>
   </header>
 
+  <nav id="sections" class="sections" role="tablist" aria-label="Sezioni del pannello"></nav>
+
   <main>
     <section class="card pair" id="pair-card" hidden>
       <div class="pair-qr" id="pair-qr" aria-label="QR code per collegare il dispositivo"></div>
@@ -122,7 +124,8 @@
       </div>
     </section>
 
-    <section class="card wide" id="installed-card">
+    <div id="plugin-tabs" class="chips plugin-tabs" hidden></div>
+    <section class="card wide" id="installed-card" data-section="plugins">
       <div class="card-head">
         <div>
           <h2>Installati</h2>
@@ -148,7 +151,7 @@
       <div id="in-mine" class="mk-list"></div>
     </section>
 
-    <section class="card wide" id="automation-card">
+    <section class="card wide" id="automation-card" data-section="auto">
       <div class="card-head">
         <div>
           <h2>Webhook in entrata</h2>
@@ -169,7 +172,7 @@
       <div id="au-values" class="mk-list"></div>
     </section>
 
-    <section class="card wide" id="rules-card">
+    <section class="card wide" id="rules-card" data-section="auto">
       <div class="card-head">
         <div>
           <h2>Regole: quando → allora</h2>
@@ -186,7 +189,7 @@
       </div>
     </section>
 
-    <section class="card wide" id="hooks-card">
+    <section class="card wide" id="hooks-card" data-section="claude">
       <div class="card-head">
         <div>
           <h2>Permessi di Claude Code dal tablet</h2>
@@ -200,12 +203,12 @@
         <span id="hk-file" class="hint"></span>
       </div>
       <div class="au-tools">
-        <label class="hint">Salto a CLAUDE: quando Claude chiede un permesso, il tablet apre da solo la pagina CLAUDE dopo
-          <select id="hk-jump"></select></label>
+        <label class="hint hk-jump-l">Salto a CLAUDE: quando Claude chiede un permesso, il tablet apre da solo la pagina CLAUDE dopo
+          <select id="hk-jump" class="au-select"></select></label>
       </div>
     </section>
 
-    <section class="card wide" id="themes-card">
+    <section class="card wide" id="themes-card" data-section="themes">
       <div class="card-head">
         <div>
           <h2>Temi del tablet</h2>
@@ -227,7 +230,6 @@
           <h2>Pulsanti delle pagine</h2>
           <p class="hint">Trascina i pulsanti per cambiarne l'ordine, o spostali tra <b>Sul tablet</b> e <b>Nascosti</b>. Con meno pulsanti la griglia si adatta e diventano più grandi.</p>
         </div>
-        <span id="os-pill" class="pill"></span>
       </div>
 
       <div id="bt-pages" class="chips" role="tablist" aria-label="Pagina da modificare"></div>
@@ -282,6 +284,7 @@
   </dialog>
 
   <script src="/js/icons.js"></script>
+  <script src="/control/sections.js"></script>
   <script src="/control/control.js"></script>
   <script src="/control/installed.js"></script>
   <script src="/control/automation.js"></script>

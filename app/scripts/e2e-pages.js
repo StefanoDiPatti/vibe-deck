@@ -16,8 +16,19 @@ async function singleGame(s, cdp, hand, report) {
   const exe = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-e2e-game-')), 'stardew.sh');
   fs.writeFileSync(exe, 'x');
   await s.api('POST', '/api/control/games', { path: exe, label: 'Stardew Valley' }, CTRL);
-  await cdp.send('Page.navigate', { url: s.base + '/control' });
-  await waitFor(function () { return cdp.eval('document.querySelectorAll("#hm-targets [data-hmgo]").length>=2'); }, 20000, 'editor pagine');
+  await cdp.send('Page.navigate', { url: s.base + '/control#pages' });
+  await waitFor(function () { return cdp.eval('document.querySelectorAll("#hm-targets [data-hmgo]").length>=2&&!!document.querySelector("#hm-catalog [data-hmadd=game_stardew_valley]")'); }, 20000, 'editor pagine');
+  report.group('Pannello: sezioni');
+  const vis = "[].filter.call(document.querySelectorAll('main .card'),function(c){return c.offsetParent!==null;}).map(function(c){return c.id;}).join(',')";
+  report.check('all\'inizio si vede solo la sezione Pagine', /home-card/.test(await cdp.eval(vis)) && !/hooks-card|themes-card|installed-card|automation-card/.test(await cdp.eval(vis)));
+  await hand.click('#sections [data-sec="claude"]');
+  report.check('"Claude" mostra solo la scheda dei permessi', (await cdp.eval(vis)) === 'hooks-card', await cdp.eval(vis));
+  await hand.click('#sections [data-sec="plugins"]');
+  report.check('"Plugin" mostra Gestione e un tab per ogni plugin con scheda', /installed-card/.test(await cdp.eval(vis)) && (await cdp.eval('document.querySelectorAll("#plugin-tabs [data-plug]").length')) >= 5);
+  await hand.click('#plugin-tabs [data-plug="wol-card"]');
+  report.check('il tab di un plugin mostra solo la sua scheda', (await cdp.eval(vis)) === 'wol-card', await cdp.eval(vis));
+  await hand.click('#sections [data-sec="pages"]');
+  report.group('Pannello: pagine e pulsanti');
   report.check('il catalogo è diviso in sezioni per categoria', await cdp.eval('document.querySelectorAll("#hm-catalog .hm-group[data-category]").length>=3'));
   report.check('il gioco sta nella sezione Giochi', await cdp.eval('!!document.querySelector("#hm-catalog .hm-group[data-category=gaming] [data-hmadd=game_stardew_valley]")'));
   report.check('il gioco è nel catalogo dei widget', await cdp.eval('!!document.querySelector("#hm-catalog [data-hmadd=game_stardew_valley]")'));
@@ -119,7 +130,7 @@ async function gameLayouts(s, cdp, report) {
 async function webhookCard(s, cdp, hand, report) {
   report.group('Pannello: webhook in entrata');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await cdp.send('Page.navigate', { url: s.base + '/control' });
+  await cdp.send('Page.navigate', { url: s.base + '/control#auto' });
   await waitFor(function () { return cdp.eval('document.querySelectorAll("#au-urls .au-url").length>=3'); }, 20000, 'scheda webhook');
   const key = (await s.api('GET', '/api/control/webhooks', null, CTRL)).key;
   report.check('indirizzi con la chiave nascosta', await cdp.eval('document.getElementById("au-urls").textContent.indexOf(' + JSON.stringify(key) + ')<0'));
@@ -128,7 +139,7 @@ async function webhookCard(s, cdp, hand, report) {
   await fetch(s.base + '/hook/' + key + '/push/e2e', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: 7 }) });
   await waitFor(async function () { await cdp.eval('window.Automation.reload();true'); return cdp.eval('document.querySelectorAll("#au-values [data-au-forget=e2e]").length===1'); }, 10000, 'valore ricevuto');
   report.check('il valore ricevuto compare nell\'elenco', true);
-  await cdp.eval('window.scrollTo(0, document.getElementById("automation-card").offsetTop - 10);true');
+  await cdp.eval('window.scrollTo(0, (window.PanelSections.show("auto"),document.getElementById("automation-card")).offsetTop - 10);true');
   await sleep(300);
   await shot(cdp, 'pages-webhook.png');
   await hand.click('#au-values [data-au-forget=e2e]');
@@ -137,14 +148,14 @@ async function webhookCard(s, cdp, hand, report) {
 
 async function rulesCard(s, cdp, hand, report) {
   report.group('Pannello: regole quando → allora');
-  await cdp.send('Page.navigate', { url: s.base + '/control' });
+  await cdp.send('Page.navigate', { url: s.base + '/control#auto' });
   await waitFor(function () { return cdp.eval('!!document.getElementById("ru-claude")&&!!document.getElementById("ru-list")'); }, 20000, 'scheda regole');
   await waitFor(function () { return cdp.eval('document.getElementById("ru-count").textContent.length>0'); }, 10000, 'regole caricate');
   report.check('all\'inizio nessuna regola e Salva spento', await cdp.eval('document.querySelectorAll("#ru-list .ru-row").length===0&&document.getElementById("ru-save").disabled'));
   await hand.click('#ru-claude');
   report.check('l\'esempio "Claude ti aspetta" aggiunge una riga con la pagina CLAUDE', await cdp.eval('(function(){var r=document.querySelector("#ru-list .ru-row");return !!r&&r.querySelector("[data-ru=when][data-p=type]").value==="claude_waiting"&&r.querySelector("[data-ru=then][data-p=page]").value==="claude";})()'));
   report.check('Salva si accende', await cdp.eval('!document.getElementById("ru-save").disabled'));
-  await cdp.eval('window.scrollTo(0, document.getElementById("rules-card").offsetTop - 10);true');
+  await cdp.eval('window.scrollTo(0, (window.PanelSections.show("auto"),document.getElementById("rules-card")).offsetTop - 10);true');
   await sleep(300);
   await shot(cdp, 'pages-rules.png');
   await hand.click('#ru-save');
@@ -164,7 +175,7 @@ async function rulesCard(s, cdp, hand, report) {
 
 async function extras(s, cdp, hand, report) {
   report.group('Pannello: modelli, Wake-on-LAN e calendario');
-  await cdp.send('Page.navigate', { url: s.base + '/control' });
+  await cdp.send('Page.navigate', { url: s.base + '/control#pages' });
   await waitFor(function () { return cdp.eval('document.querySelectorAll("#tp-list [data-tp]").length>=4'); }, 20000, 'modelli');
   report.check('modelli pronti nel pannello', true);
   await hand.click('#tp-list [data-tp="developer"]');
@@ -175,6 +186,7 @@ async function extras(s, cdp, hand, report) {
   await shot(cdp, 'pages-template.png');
   const exported = await s.api('GET', '/api/control/pages/export?id=' + (await cdp.eval('document.querySelector("#hm-targets .chip.on").getAttribute("data-hmgo")')), null, CTRL);
   report.check('l\'esportazione ha il formato e i widget', exported.format === 'vibe-deck-page' && exported.tiles.length >= 4);
+  await cdp.eval('window.PanelSections.reveal("wol-card");true');
   await hand.fill('#wol-name', 'NAS');
   await hand.fill('#wol-mac', '00:11:22:33:44:55');
   await hand.click('#wol-add');
@@ -197,7 +209,7 @@ async function main() {
     const hand = new Hand(cdp);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__errors=window.__errors||[];window.addEventListener("error",function(e){window.__errors.push(e.message);});window.addEventListener("unhandledrejection",function(e){window.__errors.push(String(e.reason));});window.confirm=function(){return true;};' });
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#pages' });
     await waitFor(function () { return cdp.eval('document.querySelectorAll("#hm-targets [data-hmgo]").length>=2'); }, 20000, 'editor pagine');
 
     report.group('Pannello: nuova pagina con widget');
@@ -250,7 +262,7 @@ async function main() {
     report.group('Pannello: modifica ed elimina');
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#pages' });
     await waitFor(function () { return cdp.eval('!!document.querySelector("#on .item[data-id=u-giochi] .ibtn.edit")'); }, 20000, 'lista');
     await hand.click('#on .item[data-id="u-giochi"] .ibtn.edit');
     report.check('modifica dalla lista delle pagine', await cdp.eval('!!document.querySelector("#hm-targets .chip.on[data-hmgo=u-giochi]")&&document.getElementById("hm-title").value==="GIOCHI"'));

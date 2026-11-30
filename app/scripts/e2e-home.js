@@ -43,7 +43,7 @@ async function main() {
     const hand = new Hand(cdp);
     const finger = new Finger(cdp);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
-    await cdp.send('Page.navigate', { url: s.base + '/control' });
+    await cdp.send('Page.navigate', { url: s.base + '/control#ha-card' });
     await waitFor(function () { return cdp.eval('!!document.getElementById("ha-save")'); }, 20000, 'scheda casa');
 
     report.group('Pannello: Casa (Home Assistant)');

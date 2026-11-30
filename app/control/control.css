@@ -252,6 +252,7 @@ input[type=text], input[type=password] { width: 100%; height: 40px; padding: 0 1
 @media (min-width: 1280px) {
   main { max-width: 1760px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   main > .card.wide { grid-column: 1 / -1; }
+  main > .plugin-tabs, #plugin-cards > .card { grid-column: 1 / -1; }
 }
 .hm-ghost[hidden] { display: none; }
 
@@ -351,3 +352,18 @@ button.mk-tag.sw:hover { border-color: var(--accent); }
 .hm-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .hm-live-head .preview-label { margin: 0; }
 .hm-live-state { color: var(--danger, #f08b8b); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+
+.sections { display: flex; gap: 6px; padding: 10px 32px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.sec-tab { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; letter-spacing: .4px; cursor: pointer; white-space: nowrap; }
+.sec-tab:hover { color: var(--strong); }
+.sec-tab.on { color: var(--strong); border-bottom-color: var(--accent); }
+.sec-n { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--panel-2); color: var(--muted); }
+.sec-off { display: none !important; }
+.plugin-tabs { margin: 0; }
+.plugin-tabs[hidden] { display: none; }
+@media (max-width: 760px) { .sections { padding-left: 16px; padding-right: 16px; } }
+.hk-jump-l { text-transform: none; letter-spacing: 0; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.bt-more { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b97a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; background-size: 11px 7px; text-transform: none; }
+.bt-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bt-more option { background: var(--panel); color: var(--text); font-weight: 600; letter-spacing: 0; }
