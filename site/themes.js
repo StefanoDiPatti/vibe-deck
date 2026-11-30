@@ -296,6 +296,33 @@
     }
   }
 
+  class BackgroundGallery {
+    constructor() {
+      this.items = [
+        { id: 'aurora', name: 'Aurora', draw: (c, w, h, p) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, p.bg); g.addColorStop(0.5, p.accent); g.addColorStop(1, p.ok); c.fillStyle = g; c.fillRect(0, 0, w, h); this.glow(c, w * 0.2, h * 0.8, w * 0.5, p.accent); this.glow(c, w * 0.85, h * 0.2, w * 0.45, p.ok); } },
+        { id: 'grid', name: 'Grid', draw: (c, w, h, p) => { c.fillStyle = p.bg; c.fillRect(0, 0, w, h); c.strokeStyle = p.line; c.lineWidth = 1; for (let x = 0; x <= w; x += 40) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, h); c.stroke(); } for (let y = 0; y <= h; y += 40) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(w, y + 0.5); c.stroke(); } this.glow(c, w / 2, h / 2, w * 0.45, p.accent); } },
+        { id: 'dots', name: 'Dots', draw: (c, w, h, p) => { c.fillStyle = p.bg; c.fillRect(0, 0, w, h); c.fillStyle = p.muted; for (let y = 20; y < h; y += 32) for (let x = 20 + ((y / 32) % 2) * 16; x < w; x += 32) { c.beginPath(); c.arc(x, y, 2.2, 0, 6.3); c.fill(); } } },
+        { id: 'waves', name: 'Waves', draw: (c, w, h, p) => { c.fillStyle = p.bg; c.fillRect(0, 0, w, h); const cols = [p.accent, p.ok, p.warn]; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 16) c.lineTo(x, h * (0.45 + k * 0.1) + Math.sin(x / 140 + k) * 38); c.lineTo(w, h); c.closePath(); c.globalAlpha = 0.28; c.fillStyle = cols[k % 3]; c.fill(); } c.globalAlpha = 1; } },
+        { id: 'dusk', name: 'Dusk', draw: (c, w, h, p) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, p.bg); g.addColorStop(0.65, p.accent); g.addColorStop(1, p.warn); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = p.bg; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 20) c.lineTo(x, h * 0.82 - Math.abs(Math.sin(x / 90)) * 70 - Math.sin(x / 33) * 14); c.lineTo(w, h); c.closePath(); c.fill(); c.globalAlpha = 1; } },
+        { id: 'rays', name: 'Rays', draw: (c, w, h, p) => { c.fillStyle = p.bg; c.fillRect(0, 0, w, h); c.translate(w / 2, h * 1.05); for (let a = 0; a < 24; a++) { c.rotate(Math.PI / 12); c.fillStyle = a % 2 ? p.accent : p.line; c.globalAlpha = 0.22; c.beginPath(); c.moveTo(0, 0); c.lineTo(-90, -w); c.lineTo(90, -w); c.closePath(); c.fill(); } c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
+      ];
+    }
+    glow(c, x, y, r, col) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(0, 0, c.canvas.width, c.canvas.height); }
+    render(item) {
+      const cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 640;
+      item.draw(cv.getContext('2d'), cv.width, cv.height, model.t.palette);
+      return cv.toDataURL('image/jpeg', 0.82);
+    }
+    html() { return this.items.map((i) => '<button type="button" class="tm-chip" data-bg-pick="' + i.id + '">' + i.name + '</button>').join(''); }
+    pick(id) {
+      const item = this.items.filter((i) => i.id === id)[0];
+      if (!item) return null;
+      return this.render(item);
+    }
+  }
+  const gallery = new BackgroundGallery();
+
   class BackgroundEditor {
     read() {
       const b = model.t.background;
@@ -307,6 +334,9 @@
       $('tm-bg-thumb').style.opacity = String(Math.max(0.15, (b.opacity === undefined ? 60 : b.opacity) / 100));
       $('tm-bg-opacity').value = b.opacity === undefined ? 60 : b.opacity;
       $('tm-bg-pct').textContent = (b.opacity === undefined ? 60 : b.opacity) + '%';
+      const pn = b.panels === undefined ? 100 : b.panels;
+      $('tm-bg-panels').value = pn;
+      $('tm-bg-panels-pct').textContent = pn + '%';
       $('tm-bg-size').value = b.size === 'contain' ? 'contain' : 'cover';
     }
     set(patch) {
@@ -319,14 +349,24 @@
       if (!/^image\//.test(file.type)) { toast('Choose an image file', 'err'); return; }
       try {
         const uri = await ImageShrinker.shrink(file, data.limits.image - 20 * 1024);
-        model.t.background = { data: uri, opacity: model.t.background ? model.t.background.opacity : 60, size: 'cover' };
+        model.t.background = { data: uri, opacity: model.t.background ? model.t.background.opacity : 60, panels: model.t.background && model.t.background.panels !== undefined ? model.t.background.panels : 100, size: 'cover' };
         model.emit('structure');
         toast('Image ready: ' + kb(dataBytes(uri)), 'ok');
       } catch (e) { toast('Could not use this image', 'err'); }
     }
     bind() {
+      $('tm-bg-gallery').innerHTML = gallery.html();
+      $('tm-bg-gallery').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-bg-pick]');
+        if (!b) return;
+        const uri = gallery.pick(b.dataset.bgPick);
+        const old = model.t.background;
+        model.t.background = { data: uri, opacity: old ? old.opacity : 60, panels: old && old.panels !== undefined ? old.panels : 100, size: 'cover' };
+        model.emit('structure');
+      });
       $('tm-bg-file').addEventListener('change', (e) => { this.load(e.target.files[0]); e.target.value = ''; });
       $('tm-bg-opacity').addEventListener('input', (e) => this.set({ opacity: Number(e.target.value) }));
+      $('tm-bg-panels').addEventListener('input', (e) => this.set({ panels: Number(e.target.value) }));
       $('tm-bg-size').addEventListener('change', (e) => this.set({ size: e.target.value }));
       $('tm-bg-remove').addEventListener('click', () => { model.t.background = null; model.emit('structure'); });
     }
@@ -368,7 +408,9 @@
         if (!/^data:image\/[a-z0-9.+-]+;base64,/.test(uri)) throw new Error('The background has no image: keep the "<attached…>" text or choose an image again');
         const op = o.background.opacity === undefined ? 60 : Number(o.background.opacity);
         if (!(op >= 0 && op <= 100)) throw new Error('"background.opacity" goes from 0 to 100');
-        out.background = { data: uri, opacity: Math.round(op), size: o.background.size === 'contain' ? 'contain' : 'cover' };
+        const pn = o.background.panels === undefined ? 100 : Number(o.background.panels);
+        if (!(pn >= 0 && pn <= 100)) throw new Error('"background.panels" goes from 0 to 100');
+        out.background = { data: uri, opacity: Math.round(op), panels: Math.round(pn), size: o.background.size === 'contain' ? 'contain' : 'cover' };
       }
       if (o.gradient) {
         if (!Colors.isHex(o.gradient.to)) throw new Error('"gradient.to" must be #rrggbb');

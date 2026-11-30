@@ -56,6 +56,11 @@ class ThemeEngine {
       const fit = bgImage.size === 'contain' ? 'contain' : 'cover';
       out.push('body:before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; background: url("' + urls.background + '") center center no-repeat; -webkit-background-size: ' + fit + '; background-size: ' + fit + '; opacity: ' + ((isNaN(op) ? 60 : op) / 100) + '; }');
     }
+    if (bgImage) {
+      const pn = parseInt(bgImage.panels, 10);
+      const a = isNaN(pn) ? 1 : Math.max(0, Math.min(100, pn)) / 100;
+      if (a < 1) out.push('.tile { background: ' + this.rgba(p.surface, a) + '; }\n.tile.btn { background-color: ' + this.rgba(p.raised, a) + '; }');
+    }
     if (g || bgImage) out.push('#topbar, #tabs { background: ' + this.rgba(p.bg, 0.8) + '; }');
     return out.join('\n');
   }
