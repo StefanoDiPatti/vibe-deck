@@ -10,6 +10,8 @@ ICON="$ROOT/scripts/linux/vibe-deck.svg"
 APP_ID="vibe-deck"
 OLD_ID="command-dock"
 
+T() { case "${DOCK_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in it*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac; }
+
 port() {
   if [ -n "${DOCK_PORT:-}" ]; then echo "$DOCK_PORT"; return; fi
   local p
@@ -38,7 +40,7 @@ node_bin() {
 start() {
   if running; then return 0; fi
   local node
-  if ! node="$(node_bin)"; then say "Node.js non trovato: installalo (sudo pacman -S nodejs npm) e riprova."; return 1; fi
+  if ! node="$(node_bin)"; then say "$(T "Node.js non trovato: installalo (sudo pacman -S nodejs npm) e riprova." "Node.js not found: install it and try again.")"; return 1; fi
   mkdir -p "$DATA"
   printf '\n==== %s  avvio dal desktop (porta %s) ====\n' "$(date '+%F %T')" "$PORT" >> "$LOG"
   ( cd "$ROOT" && PORT="$PORT" setsid "$node" scripts/bootstrap.js --service >> "$LOG" 2>&1 < /dev/null & echo $! > "$PIDFILE" )
@@ -49,7 +51,7 @@ start() {
     sleep 0.5
   done
   if running; then return 0; fi
-  say "La dock non è partita: guarda il log (tasto destro sull'icona > Apri il log)."
+  say "$(T "La dock non è partita: guarda il log (tasto destro sull'icona > Apri il log)." "Vibe Deck did not start: check the log (right click the icon > Open the log).")"
   return 1
 }
 
@@ -64,8 +66,8 @@ stop() {
   local i
   for i in $(seq 1 20); do running || break; sleep 0.25; done
   rm -f "$PIDFILE"
-  if running; then say "La dock non si è fermata: chiudila dal terminale in cui l'hai avviata."; return 1; fi
-  [ $stopped -eq 0 ] && say "Dock fermata." || say "La dock era già spenta."
+  if running; then say "$(T "La dock non si è fermata: chiudila dal terminale in cui l'hai avviata." "Vibe Deck did not stop: close it from the terminal you started it in.")"; return 1; fi
+  [ $stopped -eq 0 ] && say "$(T "Dock fermata." "Vibe Deck stopped.")" || say "$(T "La dock era già spenta." "Vibe Deck was already off.")"
   return 0
 }
 
@@ -89,8 +91,8 @@ desktop_file() {
 [Desktop Entry]
 Type=Application
 Name=Vibe Deck
-GenericName=Stream Deck per il tablet
-Comment=Avvia la dock in background e apre il pannello di controllo
+GenericName=$(T 'Stream Deck per il tablet' 'Deck for the tablet')
+Comment=$(T 'Avvia la dock in background e apre il pannello di controllo' 'Starts the deck in the background and opens the control panel')
 Exec="$SELF" panel
 Icon=$ICON
 Terminal=false
@@ -100,24 +102,24 @@ Keywords=stream;deck;tablet;dock;
 Actions=start;restart;stop;log;
 $2
 [Desktop Action start]
-Name=Avvia senza aprire il pannello
+Name=$(T 'Avvia senza aprire il pannello' 'Start without opening the panel')
 Exec="$SELF" start
 
 [Desktop Action restart]
-Name=Riavvia la dock
+Name=$(T 'Riavvia la dock' 'Restart Vibe Deck')
 Exec="$SELF" restart
 
 [Desktop Action stop]
-Name=Ferma la dock
+Name=$(T 'Ferma la dock' 'Stop Vibe Deck')
 Exec="$SELF" stop
 
 [Desktop Action log]
-Name=Apri il log
+Name=$(T 'Apri il log' 'Open the log')
 Exec="$SELF" log
 EOF
   chmod +x "$1"
   command -v gio >/dev/null 2>&1 && gio set "$1" metadata::trusted true 2>/dev/null
-  echo "  creato: $1"
+  echo "$(T "  creato: $1" "  created: $1")"
 }
 
 desktop_dir() { command -v xdg-user-dir >/dev/null 2>&1 && xdg-user-dir DESKTOP || echo "$HOME/Desktop"; }
@@ -143,12 +145,12 @@ uninstall() {
 
 case "${1:-panel}" in
   panel|"")  start && { tray_start; open_url "$PANEL"; } ;;
-  start)     start && tray_start && say "Dock avviata (porta $PORT)." ;;
+  start)     start && tray_start && say "$(T "Dock avviata (porta $PORT)." "Vibe Deck started (port $PORT).")" ;;
   tray)      tray_start ;;
   stop)      stop ;;
-  restart)   stop >/dev/null; start && say "Dock riavviata." ;;
+  restart)   stop >/dev/null; start && say "$(T "Dock riavviata." "Vibe Deck restarted.")" ;;
   log)       mkdir -p "$DATA"; touch "$LOG"; open_url "$LOG" ;;
-  status)    if running; then echo "accesa (porta $PORT)"; else echo "spenta"; exit 1; fi ;;
+  status)    if running; then echo "$(T "accesa (porta $PORT)" "on (port $PORT)")"; else echo "$(T "spenta" "off")"; exit 1; fi ;;
   install)   shift; install "$@" ;;
   uninstall) uninstall ;;
   *)         sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;

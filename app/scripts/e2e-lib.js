@@ -90,6 +90,7 @@ class Session {
     this.cdpPort = opts.cdpPort;
     this.base = 'http://127.0.0.1:' + opts.port;
     this.env = opts.env || {};
+    this.lang = opts.lang || 'it-IT';
     this.token = 'DEMO1234';
     this.demo = null;
     this.browser = null;
@@ -115,7 +116,7 @@ class Session {
     this.profile = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-e2e-profile-'));
     const self = this;
     await waitFor(async function () { return (await fetch(self.base + '/api/health')).ok; }, 20000, 'demo');
-    this.browser = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=' + this.cdpPort, '--user-data-dir=' + this.profile, 'about:blank'], { stdio: 'ignore' });
+    this.browser = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--lang=' + this.lang, '--accept-lang=' + this.lang, '--remote-debugging-port=' + this.cdpPort, '--user-data-dir=' + this.profile, 'about:blank'], { stdio: 'ignore' });
     const target = await waitFor(async function () {
       const list = await (await fetch('http://127.0.0.1:' + self.cdpPort + '/json/list')).json();
       return list.filter(function (t) { return t.type === 'page'; })[0];

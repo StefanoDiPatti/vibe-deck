@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
+const { tr } = require('../server/locale');
+
 const ROOT = path.join(__dirname, '..');
 const IS_WIN = process.platform === 'win32';
 const ARGS = process.argv.slice(2);
@@ -25,10 +27,10 @@ function title(msg) { console.log('\n== ' + msg); }
 function checkNode() {
   const major = parseInt(process.versions.node.split('.')[0], 10);
   if (major >= 18) return;
-  console.error('\nServe Node.js 18 o più recente (trovato ' + process.version + ').');
+  console.error(tr('\nServe Node.js 18 o più recente (trovato ', '\nNode.js 18 or newer is needed (found ') + process.version + ').');
   console.error(IS_WIN
-    ? 'Aggiorna con:  winget install -e --id OpenJS.NodeJS.LTS'
-    : 'Aggiorna con nvm (https://github.com/nvm-sh/nvm) oppure dal sito https://nodejs.org');
+    ? tr('Aggiorna con:  winget install -e --id OpenJS.NodeJS.LTS', 'Update with:  winget install -e --id OpenJS.NodeJS.LTS')
+    : tr('Aggiorna con nvm (https://github.com/nvm-sh/nvm) oppure dal sito https://nodejs.org', 'Update with nvm (https://github.com/nvm-sh/nvm) or from https://nodejs.org'));
   process.exit(1);
 }
 
@@ -49,14 +51,14 @@ function installDeps() {
   const want = depsHash();
   const have = fs.existsSync(STAMP) ? fs.readFileSync(STAMP, 'utf8').trim() : '';
   if (have === want && fs.existsSync(path.join(ROOT, 'node_modules', 'express'))) return;
-  title('Installo le dipendenze (solo la prima volta o dopo un aggiornamento)');
+  title(tr('Installo le dipendenze (solo la prima volta o dopo un aggiornamento)', 'Installing the dependencies (only the first time or after an update)'));
   const hasLock = fs.existsSync(path.join(ROOT, 'package-lock.json'));
   const args = installArgs(hasLock, fs.existsSync(path.join(ROOT, 'node_modules', 'acorn')));
   const r = IS_WIN
     ? spawnSync('npm ' + args.join(' '), { cwd: ROOT, stdio: 'inherit', shell: true })
     : spawnSync('npm', args, { cwd: ROOT, stdio: 'inherit' });
   if (r.status !== 0) {
-    console.error('\nInstallazione delle dipendenze non riuscita. Controlla la connessione e riprova.');
+    console.error(tr('\nInstallazione delle dipendenze non riuscita. Controlla la connessione e riprova.', '\nCould not install the dependencies. Check your connection and try again.'));
     process.exit(1);
   }
   fs.writeFileSync(STAMP, want);
@@ -77,16 +79,16 @@ function ensureEnv() {
   let text = fs.existsSync(example) ? fs.readFileSync(example, 'utf8') : 'PORT=8787\nDOCK_TOKEN=\n';
   text = text.replace(/^DOCK_TOKEN=.*$/m, 'DOCK_TOKEN=' + randomToken());
   fs.writeFileSync(envFile, text);
-  say('Creato .env con un nuovo codice di accesso');
+  say(tr('Creato .env con un nuovo codice di accesso', 'Created .env with a new access code'));
   return true;
 }
 
 function ensureConfig() {
   const config = require(path.join(ROOT, 'server', 'config.js'));
   const copied = config.ensureUserConfig();
-  if (copied.length) say('Configurazione creata in config/: ' + copied.join(', '));
+  if (copied.length) say(tr('Configurazione creata in config/: ', 'Configuration created in config/: ') + copied.join(', '));
   const updated = config.upgradeUserConfig();
-  if (updated.length) say('Configurazione aggiornata alla nuova versione: ' + updated.join(', ') + ' (non erano stati modificati)');
+  if (updated.length) say(tr('Configurazione aggiornata alla nuova versione: ', 'Configuration updated to the new version: ') + updated.join(', ') + tr(' (non erano stati modificati)', ' (they had not been changed)'));
   const dataDir = path.join(ROOT, 'data');
   if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir);
 }
@@ -101,7 +103,7 @@ function readEnvPort() {
 
 function ask(rl, question, def) {
   return new Promise(function (resolve) {
-    rl.question('  ' + question + (def ? ' [S/n] ' : ' [s/N] '), function (a) {
+    rl.question('  ' + question + (def ? tr(' [S/n] ', ' [Y/n] ') : tr(' [s/N] ', ' [y/N] ')), function (a) {
       a = String(a || '').trim().toLowerCase();
       if (!a) return resolve(def);
       resolve(a[0] === 's' || a[0] === 'y');
@@ -127,7 +129,7 @@ const windowsSetup = {
     });
   },
   addFirewall: function (port) {
-    say('Windows chiederà i permessi di amministratore...');
+    say(tr('Windows chiederà i permessi di amministratore...', 'Windows will ask for administrator permission...'));
     const inner = 'New-NetFirewallRule -DisplayName "Vibe Deck" -Direction Inbound -Protocol TCP -LocalPort ' + parseInt(port, 10) + ' -Action Allow -Profile Private';
     const encoded = Buffer.from(inner, 'utf16le').toString('base64');
     const r = ps('Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile","-EncodedCommand","' + encoded + '"');
@@ -156,7 +158,7 @@ const windowsSetup = {
   },
   refreshIcons: function () {
     const done = require('./windows/shortcut-icon').refresh([windowsSetup.desktopDir(), windowsSetup.startupDir()], APP_ICON);
-    if (done.length) say('Icona del collegamento "Vibe Deck" aggiornata.');
+    if (done.length) say(tr('Icona del collegamento "Vibe Deck" aggiornata.', 'Icon of the "Vibe Deck" shortcut updated.'));
   }
 };
 
@@ -176,48 +178,48 @@ async function firstRunSetup(force) {
   if (done && !force) return;
   if (SERVICE) return;
   if (!process.stdin.isTTY) {
-    say('Avvio non interattivo: salto le domande del primo avvio (rilancia con --setup).');
+    say(tr('Avvio non interattivo: salto le domande del primo avvio (rilancia con --setup).', 'Non-interactive start: skipping the first-run questions (run again with --setup).'));
     return;
   }
   const port = readEnvPort();
   const answers = {};
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  title('Configurazione del primo avvio');
+  title(tr('Configurazione del primo avvio', 'First-run setup'));
   try {
     if (IS_WIN) {
       if (windowsSetup.networkIsPublic()) {
-        say('ATTENZIONE: la tua rete Wi-Fi/Ethernet è impostata come "Pubblica".');
-        say('Il tablet non potrà collegarsi finché non la imposti come "Privata"');
-        say('(Impostazioni > Rete e Internet > proprietà della rete > Rete privata).');
+        say(tr('ATTENZIONE: la tua rete Wi-Fi/Ethernet è impostata come "Pubblica".', 'WARNING: your Wi-Fi/Ethernet network is set to "Public".'));
+        say(tr('Il tablet non potrà collegarsi finché non la imposti come "Privata"', 'The tablet cannot connect until you set it to "Private"'));
+        say(tr('(Impostazioni > Rete e Internet > proprietà della rete > Rete privata).', '(Settings > Network & internet > network properties > Private network).'));
       }
-      if (windowsSetup.firewallExists()) say('Regola firewall già presente.');
-      else if (await ask(rl, 'Apro la porta ' + port + ' nel firewall di Windows (solo reti private)?', true)) {
+      if (windowsSetup.firewallExists()) say(tr('Regola firewall già presente.', 'Firewall rule already there.'));
+      else if (await ask(rl, tr('Apro la porta ', 'Open port ') + port + tr(' nel firewall di Windows (solo reti private)?', ' in the Windows firewall (private networks only)?'), true)) {
         answers.firewall = windowsSetup.addFirewall(port);
-        say(answers.firewall ? 'Regola firewall creata.' : 'Regola non creata: potrai consentire l\'accesso quando Windows lo chiede.');
+        say(answers.firewall ? tr('Regola firewall creata.', 'Firewall rule created.') : tr('Regola non creata: potrai consentire l\'accesso quando Windows lo chiede.', 'Rule not created: you can allow access when Windows asks.'));
       }
-      if (await ask(rl, 'Creo il collegamento "Vibe Deck" sul desktop?', true)) {
+      if (await ask(rl, tr('Creo il collegamento "Vibe Deck" sul desktop?', 'Create the "Vibe Deck" shortcut on the desktop?'), true)) {
         answers.desktop = windowsSetup.shortcut(windowsSetup.desktopDir(), 'Vibe Deck', false, true);
-        say(answers.desktop ? 'Collegamento creato.' : 'Collegamento non creato.');
+        say(answers.desktop ? tr('Collegamento creato.', 'Shortcut created.') : tr('Collegamento non creato.', 'Shortcut not created.'));
       }
-      if (await ask(rl, 'Avvio la dock in automatico quando accedi a Windows?', false)) {
+      if (await ask(rl, tr('Avvio la dock in automatico quando accedi a Windows?', 'Start Vibe Deck automatically when you sign in to Windows?'), false)) {
         answers.autostart = windowsSetup.shortcut(windowsSetup.startupDir(), 'Vibe Deck', true);
-        say(answers.autostart ? 'Avvio automatico attivo (in background, icona vicino all\'orologio).' : 'Avvio automatico non configurato.');
+        say(answers.autostart ? tr('Avvio automatico attivo (in background, icona vicino all\'orologio).', 'Automatic start is on (in the background, icon next to the clock).') : tr('Avvio automatico non configurato.', 'Automatic start not set up.'));
       }
     } else {
       const missing = linuxSetup.missingTools();
       if (missing.length) {
-        say('Strumenti opzionali mancanti: ' + missing.join(', '));
-        say('Su Debian/Ubuntu:  sudo apt install playerctl xdotool wtype pulseaudio-utils');
-        say('(playerctl = musica/now playing, xdotool/wtype = scorciatoie da tastiera)');
+        say(tr('Strumenti opzionali mancanti: ', 'Missing optional tools: ') + missing.join(', '));
+        say(tr('Su Debian/Ubuntu:  sudo apt install playerctl xdotool wtype pulseaudio-utils', 'On Debian/Ubuntu:  sudo apt install playerctl xdotool wtype pulseaudio-utils'));
+        say(tr('(playerctl = musica/now playing, xdotool/wtype = scorciatoie da tastiera)', '(playerctl = music/now playing, xdotool/wtype = keyboard shortcuts)'));
       }
-      say('Se usi un firewall:  sudo ufw allow ' + port + '/tcp');
-      if (await ask(rl, 'Creo l\'icona "Vibe Deck" sul desktop e nel menu delle app? (avvia la dock in background e apre il pannello)', true)) {
+      say(tr('Se usi un firewall:  sudo ufw allow ', 'If you use a firewall:  sudo ufw allow ') + port + '/tcp');
+      if (await ask(rl, tr('Creo l\'icona "Vibe Deck" sul desktop e nel menu delle app? (avvia la dock in background e apre il pannello)', 'Create the "Vibe Deck" icon on the desktop and in the app menu? (it starts the deck in the background and opens the panel)'), true)) {
         answers.desktop = linuxSetup.install(['desktop', 'menu']);
-        say(answers.desktop ? 'Icona creata: doppio clic per avviare, tasto destro per fermare o aprire il log.' : 'Icona non creata.');
+        say(answers.desktop ? tr('Icona creata: doppio clic per avviare, tasto destro per fermare o aprire il log.', 'Icon created: double click to start, right click to stop or open the log.') : tr('Icona non creata.', 'Icon not created.'));
       }
-      if (await ask(rl, 'Avvio la dock in automatico (in background) quando accedi?', false)) {
+      if (await ask(rl, tr('Avvio la dock in automatico (in background) quando accedi?', 'Start Vibe Deck automatically (in the background) when you sign in?'), false)) {
         answers.autostart = linuxSetup.install(['autostart']);
-        say(answers.autostart ? 'Avvio automatico attivo.' : 'Avvio automatico non configurato.');
+        say(answers.autostart ? tr('Avvio automatico attivo.', 'Automatic start is on.') : tr('Avvio automatico non configurato.', 'Automatic start not set up.'));
       }
       try { fs.chmodSync(path.join(ROOT, 'start.sh'), 0o755); } catch (e) { }
     }
@@ -238,15 +240,15 @@ function runServer() {
     child.on('exit', function (code, signal) {
       if (stopping || signal === 'SIGINT' || code === 0 || code === 130) process.exit(code || 0);
       if (code === EXIT_PORT_IN_USE) process.exit(EXIT_PORT_IN_USE);
-      if (code === EXIT_RESTART) { console.log('\nRiavvio chiesto dal pannello...'); setTimeout(start, 300); return; }
+      if (code === EXIT_RESTART) { console.log(tr('\nRiavvio chiesto dal pannello...', '\nRestart asked by the panel...')); setTimeout(start, 300); return; }
       const now = Date.now();
       restarts = restarts.filter(function (t) { return now - t < 60000; });
       restarts.push(now);
       if (restarts.length > 4) {
-        console.error('\nIl server si è fermato troppe volte in un minuto. Controlla gli errori qui sopra.');
+        console.error(tr('\nIl server si è fermato troppe volte in un minuto. Controlla gli errori qui sopra.', '\nThe server stopped too many times in a minute. Check the errors above.'));
         process.exit(1);
       }
-      console.error('\nIl server si è fermato (codice ' + code + '). Riavvio tra 2 secondi...');
+      console.error(tr('\nIl server si è fermato (codice ', '\nThe server stopped (code ') + code + tr('). Riavvio tra 2 secondi...', '). Restarting in 2 seconds...'));
       setTimeout(start, 2000);
     });
   }
@@ -270,7 +272,7 @@ async function main() {
   if (process.platform === 'win32' && fs.existsSync(APP_ICON)) {
     try { windowsSetup.refreshIcons(); } catch (e) { }
   }
-  if (PREPARE) { say('Pronto.'); return; }
+  if (PREPARE) { say(tr('Pronto.', 'Ready.')); return; }
   runServer();
 }
 

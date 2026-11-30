@@ -1,4 +1,5 @@
 'use strict';
+process.env.DOCK_LANG = 'it';
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
