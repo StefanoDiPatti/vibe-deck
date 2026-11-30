@@ -96,7 +96,9 @@ class ThemeExtras {
     if (!image || !this.assets.exists(id, image) || !/^bg-/.test(image)) throw bad('Manca l\'immagine dello sfondo');
     const op = b.opacity === undefined ? 60 : Math.round(Number(b.opacity));
     if (!isFinite(op) || op < 0 || op > 100) throw bad('L\'opacità dello sfondo va da 0 a 100');
-    return { image: image, opacity: op, size: b.size === 'contain' ? 'contain' : 'cover' };
+    const panels = b.panels === undefined ? 100 : Math.round(Number(b.panels));
+    if (!isFinite(panels) || panels < 0 || panels > 100) throw bad('La trasparenza dei riquadri va da 0 a 100');
+    return { image: image, opacity: op, panels: panels, size: b.size === 'contain' ? 'contain' : 'cover' };
   }
 
   gradient(g) {
