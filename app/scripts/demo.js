@@ -69,16 +69,16 @@ const ART = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" vi
   '<g fill="#1b1f4b">' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<rect x="100" y="' + (240 + i * 14) + '" width="200" height="' + (4 + i) + '"/>'; }).join('') + '</g>' +
   '<path d="M0 330 L120 250 L190 300 L280 230 L400 320 L400 400 L0 400Z" fill="#0d0f2a"/></svg>';
 
-const NOTES = [{ id: 'n1', title: 'TODO:' }, { id: 'n2', title: 'DA COMPRARE:' }, { id: 'n3', title: 'IDEE:' }];
+const NOTES = [{ id: 'n1', title: 'TODO:' }, { id: 'n2', title: 'TO BUY:' }, { id: 'n3', title: 'IDEAS:' }];
 const todo = [
-  ['n1', 'Aggiornare i driver della scheda video', false, 'high'],
-  ['n1', 'Registrare il tutorial per il canale', false, 'normal'],
-  ['n1', 'Backup delle foto sul NAS', true, 'normal'],
-  ['n1', 'Rispondere alle email del progetto', false, 'normal'],
-  ['n2', 'Cavo USB-C da 2 m', false, 'normal'],
-  ['n2', 'Supporto per il tablet', false, 'normal'],
-  ['n3', 'Pagina con i comandi di OBS', false, 'normal'],
-  ['n3', 'Tema scuro per il blog', false, 'normal']
+  ['n1', 'Update the graphics card drivers', false, 'high'],
+  ['n1', 'Record the tutorial for the channel', false, 'normal'],
+  ['n1', 'Back up the photos to the NAS', true, 'normal'],
+  ['n1', 'Reply to the project emails', false, 'normal'],
+  ['n2', '2 m USB-C cable', false, 'normal'],
+  ['n2', 'Tablet stand', false, 'normal'],
+  ['n3', 'Page with the OBS commands', false, 'normal'],
+  ['n3', 'Dark theme for the blog', false, 'normal']
 ].map(function (t, i) {
   const g = NOTES.filter(function (n) { return n.id === t[0]; })[0];
   return { group: g.title, id: t[0] + ':' + i, text: t[1], label: '', done: t[2], priority: t[3], note: t[0] };
@@ -123,8 +123,8 @@ demo.get('/api/plugins/claude/desktop', function (req, res) {
   ok(res, {
     available: true, appUi: true,
     sections: [
-      { id: 's1', name: 'Lavoro', sessions: [session(1, 'Refactoring API ordini', 'shop-api', 0.2 * H, true), session(2, 'Test end-to-end checkout', 'shop-web', 3 * H)] },
-      { id: 's2', name: 'Progetti personali', sessions: [session(3, 'Stream Deck: pagina audio', 'vibe-deck', 26 * H), session(4, 'Blog: nuovo tema', 'blog', 50 * H), session(5, 'Script backup foto', 'scripts', 72 * H)] }
+      { id: 's1', name: 'Work', sessions: [session(1, 'Orders API refactor', 'shop-api', 0.2 * H, true), session(2, 'End-to-end checkout tests', 'shop-web', 3 * H)] },
+      { id: 's2', name: 'Side projects', sessions: [session(3, 'Stream Deck: audio page', 'vibe-deck', 26 * H), session(4, 'Blog: new theme', 'blog', 50 * H), session(5, 'Photo backup script', 'scripts', 72 * H)] }
     ]
   });
 });
@@ -135,14 +135,14 @@ demo.get('/api/plugins/claude/chats', function (req, res) { ok(res, []); });
 
 const MAIL_ACCOUNTS = [
   { id: 'demo1', label: 'Gmail', provider: 'gmail', email: 'mario.rossi@example.com', unread: 3, status: 'ok', error: '' },
-  { id: 'demo2', label: 'Lavoro', provider: 'outlook', email: 'mario@studio.example', unread: 0, status: 'ok', error: '' }
+  { id: 'demo2', label: 'Work', provider: 'outlook', email: 'mario@studio.example', unread: 0, status: 'ok', error: '' }
 ];
 const MAILS = [
-  ['Laura Bianchi', 'laura@example.com', 'Foto del weekend', 0.4, false],
-  ['GitHub', 'noreply@github.example', 'La tua pull request è stata unita', 2, false],
-  ['Negozio Online', 'ordini@shop.example', 'Il tuo ordine è in consegna', 5, false],
-  ['Marco Verdi', 'marco@example.com', 'Riunione di giovedì', 26, true],
-  ['Newsletter Musica', 'news@music.example', 'Le uscite della settimana', 50, true]
+  ['Laura Bianchi', 'laura@example.com', 'Weekend photos', 0.4, false],
+  ['GitHub', 'noreply@github.example', 'Your pull request was merged', 2, false],
+  ['Online Shop', 'ordini@shop.example', 'Your order is out for delivery', 5, false],
+  ['Marco Verdi', 'marco@example.com', 'Thursday meeting', 26, true],
+  ['Music Newsletter', 'news@music.example', 'New releases this week', 50, true]
 ].map(function (m, i) { return { uid: 100 + i, date: new Date(Date.now() - m[3] * H).toISOString(), from: { name: m[0], address: m[1] }, subject: m[2], seen: m[4] }; });
 demo.get('/api/plugins/mail', function (req, res) { ok(res, { accounts: MAIL_ACCOUNTS }); });
 demo.get('/api/plugins/mail/list', function (req, res) {
@@ -152,23 +152,23 @@ demo.get('/api/plugins/mail/list', function (req, res) {
 });
 demo.get('/api/plugins/mail/message', function (req, res) {
   const m = MAILS.filter(function (x) { return String(x.uid) === String(req.query.uid); })[0] || MAILS[0];
-  ok(res, { subject: m.subject, from: m.from, date: m.date, text: 'Ciao!\n\nQuesto è un messaggio di esempio della demo di Vibe Deck.\n\nA presto', attachments: [], truncated: false });
+  ok(res, { subject: m.subject, from: m.from, date: m.date, text: 'Hi!\n\nThis is a sample message from the Vibe Deck demo.\n\nSee you soon', attachments: [], truncated: false });
 });
 demo.post('/api/plugins/mail/open', function (req, res) { ok(res, { message: 'Thunderbird aperto sul PC' }); });
 
 const AUDIO = {
   devices: [
-    { flow: 'out', id: 'o1', name: 'Altoparlanti', default: true, volume: 62, mute: false },
-    { flow: 'out', id: 'o2', name: 'Cuffie USB', default: false, volume: 80, mute: false },
+    { flow: 'out', id: 'o1', name: 'Speakers', default: true, volume: 62, mute: false },
+    { flow: 'out', id: 'o2', name: 'USB headset', default: false, volume: 80, mute: false },
     { flow: 'out', id: 'o3', name: 'Monitor HDMI', default: false, volume: 100, mute: false },
-    { flow: 'in', id: 'i1', name: 'Microfono USB', default: true, volume: 90, mute: false },
-    { flow: 'in', id: 'i2', name: 'Microfono della webcam', default: false, volume: 70, mute: false }
+    { flow: 'in', id: 'i1', name: 'USB microphone', default: true, volume: 90, mute: false },
+    { flow: 'in', id: 'i2', name: 'Webcam microphone', default: false, volume: 70, mute: false }
   ],
   apps: [
-    { id: 'p1', pid: 101, process: 'music', name: 'Music', volume: 80, mute: false, active: true, device: 'Altoparlanti' },
-    { id: 'p2', pid: 102, process: 'browser', name: 'Browser', volume: 100, mute: false, active: false, device: 'Altoparlanti' },
-    { id: 'p3', pid: 103, process: 'chat', name: 'Chat vocale', volume: 70, mute: false, active: true, device: 'Cuffie USB' },
-    { id: 'p4', pid: 0, process: 'system', name: 'Suoni di sistema', volume: 50, mute: false, active: false, device: 'Altoparlanti' }
+    { id: 'p1', pid: 101, process: 'music', name: 'Music', volume: 80, mute: false, active: true, device: 'Speakers' },
+    { id: 'p2', pid: 102, process: 'browser', name: 'Browser', volume: 100, mute: false, active: false, device: 'Speakers' },
+    { id: 'p3', pid: 103, process: 'chat', name: 'Voice chat', volume: 70, mute: false, active: true, device: 'USB headset' },
+    { id: 'p4', pid: 0, process: 'system', name: 'System sounds', volume: 50, mute: false, active: false, device: 'Speakers' }
   ]
 };
 demo.get('/api/plugins/audio', function (req, res) { ok(res, AUDIO); });
@@ -206,8 +206,8 @@ demo.get('/api/plugins/github', function (req, res) {
       ci: run(ci), deploy: deploy ? { status: 'completed', conclusion: deploy, name: 'Deploy', url: 'https://github.com/', at: new Date().toISOString() } : null,
       commit: { message: msg, author: 'Mario', date: new Date(Date.now() - ago * H).toISOString(), url: 'https://github.com/' } };
   };
-  const repos = [repo('shop-web', 2, 3, 'success', 'success', 'Carrello: pagamento con un tocco', 1), repo('shop-api', 1, 0, 'failure', null, 'Ordini: filtro per data', 5),
-    repo('blog', 0, 1, 'success', 'success', 'Nuovo tema scuro', 30), repo('scripts', 0, 0, null, null, 'Backup foto: compressione', 70)];
+  const repos = [repo('shop-web', 2, 3, 'success', 'success', 'Cart: one-tap payment', 1), repo('shop-api', 1, 0, 'failure', null, 'Orders: filter by date', 5),
+    repo('blog', 0, 1, 'success', 'success', 'New dark theme', 30), repo('scripts', 0, 0, null, null, 'Photo backup: compression', 70)];
   ok(res, { configured: true, authenticated: true, repos: repos, totals: { prs: 3, issues: 4, failing: 1, deployFailing: 0 }, error: null, updatedAt: Date.now() });
 });
 
@@ -228,19 +228,19 @@ demo.get('/api/plugins/screens', function (req, res, next) {
 });
 demo.get('/api/plugins/screens/desktops', function (req, res) {
   ok(res, { supported: true, max: 3, monitors: MONITORS.map(function (m) { return { id: m.id, n: m.n, x: m.x, y: m.y, w: m.w, h: m.h }; }),
-    desktops: [{ id: 'd1', n: 1, name: 'Lavoro', current: true, windows: WINDOWS.slice(0, 2) }, { id: 'd2', n: 2, name: 'Svago', current: false, windows: [WINDOWS[2]] }] });
+    desktops: [{ id: 'd1', n: 1, name: 'Work', current: true, windows: WINDOWS.slice(0, 2) }, { id: 'd2', n: 2, name: 'Svago', current: false, windows: [WINDOWS[2]] }] });
 });
 
 demo.get('/api/plugins/discord/state', function (req, res) {
   ok(res, { status: 'ready', message: '', configured: true, user: { id: 'u1', name: 'Mario' }, voice: { mute: false, deaf: false, video: false, stream: false }, media: true,
-    channel: { id: 'c1', name: 'Salotto', guild_id: 'g1', guild: 'Amici', members: [
+    channel: { id: 'c1', name: 'Living room', guild_id: 'g1', guild: 'Friends', members: [
       { id: 'u1', name: 'Mario', me: true, speaking: true, mute: false, deaf: false },
       { id: 'u2', name: 'Laura', speaking: false, mute: false, deaf: false },
       { id: 'u3', name: 'Marco', speaking: false, mute: true, deaf: false }] } });
 });
-demo.get('/api/plugins/discord/guilds', function (req, res) { ok(res, [{ id: 'g1', name: 'Amici', icon: null }, { id: 'g2', name: 'Studio', icon: null }]); });
+demo.get('/api/plugins/discord/guilds', function (req, res) { ok(res, [{ id: 'g1', name: 'Friends', icon: null }, { id: 'g2', name: 'Studio', icon: null }]); });
 demo.get('/api/plugins/discord/channels', function (req, res) {
-  ok(res, [{ id: 'c1', name: 'Salotto', type: 'voice', members: 3 }, { id: 'c2', name: 'Giochi', type: 'voice', members: 0 }]);
+  ok(res, [{ id: 'c1', name: 'Living room', type: 'voice', members: 3 }, { id: 'c2', name: 'Games', type: 'voice', members: 0 }]);
 });
 
 demo.get('/api/plugins/viber/state', function (req, res) {
@@ -248,13 +248,13 @@ demo.get('/api/plugins/viber/state', function (req, res) {
 });
 demo.get('/api/plugins/viber/projects', function (req, res) {
   ok(res, { projects: [
-    { path: '/home/demo/shop-web', name: 'shop-web', active: true, state: 'working', agents: 1, title: 'Pagamento con un tocco' },
-    { path: '/home/demo/shop-api', name: 'shop-api', active: false, state: 'question', agents: 1, title: 'Filtro ordini per data' },
-    { path: '/home/demo/blog', name: 'blog', active: false, state: 'completed', agents: 1, title: 'Tema scuro' }] });
+    { path: '/home/demo/shop-web', name: 'shop-web', active: true, state: 'working', agents: 1, title: 'One-tap payment' },
+    { path: '/home/demo/shop-api', name: 'shop-api', active: false, state: 'question', agents: 1, title: 'Filter orders by date' },
+    { path: '/home/demo/blog', name: 'blog', active: false, state: 'completed', agents: 1, title: 'Dark theme' }] });
 });
 demo.get('/api/plugins/viber/tasks', function (req, res) {
-  ok(res, { project: 'shop-web', tasks: [{ id: 't1', text: 'Pagamento con un tocco', status: 'in_progress', branch: 'feature/pagamento', steps: [
-    { text: 'Pulsante nel carrello', status: 'done' }, { text: 'Conferma con impronta', status: 'in_progress' }, { text: 'Test e PR', status: 'open' }] }] });
+  ok(res, { project: 'shop-web', tasks: [{ id: 't1', text: 'One-tap payment', status: 'in_progress', branch: 'feature/payment', steps: [
+    { text: 'Button in the cart', status: 'done' }, { text: 'Fingerprint confirmation', status: 'in_progress' }, { text: 'Tests and PR', status: 'open' }] }] });
 });
 demo.get('/api/plugins/ollama/models', function (req, res) { ok(res, { running: true, models: [{ name: 'llama3.2:3b', size: 2 }, { name: 'qwen2.5-coder:7b', size: 4.7 }], error: '' }); });
 
