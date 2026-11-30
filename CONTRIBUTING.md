@@ -3,6 +3,10 @@
 Thank you! Ideas, bug reports and changes are welcome. Every change enters the project **only after the repository
 owner reviews it**: you can propose anything, but the owner does the merge.
 
+## Where help is most welcome
+
+Issues labelled [`help wanted`](../../labels/help%20wanted) and [`good first issue`](../../labels/good%20first%20issue) are open to everyone. The biggest one is a **macOS port**: Windows and Linux are supported, and the tests can be run on a macOS runner on demand from the *Actions* tab (workflow *macos*, *Run workflow*). Widgets and themes for the [market](https://github.com/StefanoDiPatti/vibe-deck-plugins) are also very welcome.
+
 ## Reporting a problem or suggesting an idea
 
 Open an [issue](../../issues/new/choose) and pick the template:

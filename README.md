@@ -742,7 +742,7 @@ do not share the code. Details: [Security](app/README.md#security).
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change is
+Bug reports, ideas and pull requests are welcome from everyone, and a **macOS port** is the most wanted contribution: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change is
 reviewed and merged by the repository owner. If you use an AI assistant (Claude, Copilot, Cursor, Codex…) to
 write widgets, plugins or pages, have it read [AGENTS.md](AGENTS.md): architecture, rules and steps in a single file.
 
