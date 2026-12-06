@@ -102,11 +102,16 @@ function member(vs) {
   };
 }
 
+let lastLogged = '';
 function setStatus(status, message) {
-  const changed = S.status !== status || S.message !== (message || '');
   S.status = status;
   S.message = message || '';
-  if (changed && (status === 'offline' || status === 'unauthorized') && message) log.info('discord', status + ': ' + message);
+  if (status === 'ready') { lastLogged = ''; return; }
+  if ((status !== 'offline' && status !== 'unauthorized') || !message) return;
+  const line = status + ': ' + message;
+  if (line === lastLogged) return;
+  lastLogged = line;
+  log.info('discord', line);
 }
 
 function cancelReconnect() {
