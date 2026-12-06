@@ -17,7 +17,7 @@ module.exports = {
   routes: function (router, ctx) {
     const body = function (req, key) { return String((req.body || {})[key] || ''); };
     router.get('/state', ctx.route(function () { return get(ctx).state(); }));
-    router.get('/tasks', ctx.route(function () { return get(ctx).tasks(); }));
+    router.get('/tasks', ctx.route(function (req) { return get(ctx).tasks(String(req.query.project || '')); }));
     router.get('/projects', ctx.route(function () { return get(ctx).projects(); }));
     router.post('/panel', ctx.route(function (req) { return get(ctx).focusPanel(body(req, 'panel')); }));
     router.post('/view', ctx.route(function (req) { return get(ctx).view(body(req, 'mode')); }));

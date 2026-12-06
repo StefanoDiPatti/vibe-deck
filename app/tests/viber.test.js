@@ -153,6 +153,20 @@ test('Viber via MCP: task del progetto mostrato, in corso per prime, con i passi
   assert.deepStrictEqual(r.tasks.map(function (x) { return [x.text, x.status, x.branch, x.steps.length]; }), [['In corso', 'in_progress', 'feat/x', 1], ['Aperta', 'open', '', 0]]);
 });
 
+test('Viber via MCP: task of the project picked on the tablet, without switching project on the PC', async function (t) {
+  const world = WORLD();
+  world.tasks.alpha = [{ id: 'a1', text: 'Task di alpha', status: 'open' }];
+  const f = await fakeViber(t, world);
+  const r = await f.svc.tasks(f.projects.alpha);
+  assert.strictEqual(r.project, 'alpha');
+  assert.strictEqual(r.path, f.projects.alpha);
+  assert.deepStrictEqual(r.tasks.map(function (x) { return x.text; }), ['Task di alpha']);
+  assert.deepStrictEqual(f.sent, []);
+  const closed = await f.svc.tasks(path.join(os.tmpdir(), 'non-aperto'));
+  assert.strictEqual(closed.project, 'beta');
+  assert.strictEqual(closed.path, '');
+});
+
 test('Pagina VIBER: pulsanti personalizzabili a sinistra e widget a destra, "hidden" nascosti', function () {
   const config = require('../server/config');
   const raw = { pages: [{ id: 'viber', columns: 1, rows: 1, buttonGrid: true, tiles: [
