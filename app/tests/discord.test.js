@@ -12,6 +12,7 @@ process.env.LOG_LEVEL = 'error';
 fs.mkdirSync(process.env.DOCK_DATA_DIR, { recursive: true });
 
 const secrets = require('../server/secrets');
+const WIN = process.platform === 'win32' ? 'Discord uses named pipes on Windows, the fake server listens on a Unix socket' : false;
 const { encode, OP } = require('../official-plugins/discord/lib/discord-ipc');
 
 function fakeDiscord(file) {
@@ -64,7 +65,7 @@ async function until(fn, ms) {
   return false;
 }
 
-test('discord reconnects by itself after Discord drops the connection', { timeout: 30000 }, async function () {
+test('discord reconnects by itself after Discord drops the connection', { timeout: 30000, skip: WIN }, async function () {
   secrets.writeJson(path.join(process.env.DOCK_DATA_DIR, 'discord.json'), {
     clientId: '123456789012345678', clientSecret: 'x', accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() + 7 * 86400000
   });
@@ -89,7 +90,7 @@ test('discord reconnects by itself after Discord drops the connection', { timeou
   }
 });
 
-test('a socket that never answers does not block the next candidate', { timeout: 30000 }, async function () {
+test('a socket that never answers does not block the next candidate', { timeout: 30000, skip: WIN }, async function () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-discord-ipc-'));
   const held = [];
   const mute = net.createServer(function (sock) { held.push(sock); sock.on('error', function () { }); });
