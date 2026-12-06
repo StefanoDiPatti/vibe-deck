@@ -259,9 +259,21 @@ demo.get('/api/plugins/viber/projects', function (req, res) {
     { path: '/home/demo/shop-api', name: 'shop-api', active: false, state: 'question', agents: 1, title: 'Filter orders by date' },
     { path: '/home/demo/blog', name: 'blog', active: false, state: 'completed', agents: 1, title: 'Dark theme' }] });
 });
+const VIBER_TASKS = {
+  '/home/demo/shop-web': [{ id: 't1', text: 'One-tap payment', status: 'in_progress', branch: 'feature/payment', steps: [
+    { text: 'Button in the cart', status: 'done' }, { text: 'Fingerprint confirmation', status: 'in_progress' }, { text: 'Tests and PR', status: 'open' }] }],
+  '/home/demo/shop-api': [{ id: 't2', text: 'Filter orders by date', status: 'in_progress', branch: 'feature/order-filter', steps: [
+    { text: 'Query with a date range', status: 'in_progress' }, { text: 'Docs', status: 'open' }] }],
+  '/home/demo/blog': [{ id: 't3', text: 'Dark theme', status: 'open', branch: '', steps: [] }]
+};
 demo.get('/api/plugins/viber/tasks', function (req, res) {
-  ok(res, { project: 'shop-web', tasks: [{ id: 't1', text: 'One-tap payment', status: 'in_progress', branch: 'feature/payment', steps: [
-    { text: 'Button in the cart', status: 'done' }, { text: 'Fingerprint confirmation', status: 'in_progress' }, { text: 'Tests and PR', status: 'open' }] }] });
+  const asked = String(req.query.project || '');
+  const pick = VIBER_TASKS[asked] ? asked : '/home/demo/shop-web';
+  ok(res, { project: pick.split('/').pop(), path: VIBER_TASKS[asked] ? asked : '', tasks: VIBER_TASKS[pick] });
+});
+demo.post('/api/plugins/viber/project', express.json(), function (req, res) {
+  demoActions.push({ type: 'viber', project: String((req.body || {}).target || '') });
+  ok(res, { projects: [] });
 });
 demo.get('/api/plugins/ollama/models', function (req, res) { ok(res, { running: true, models: [{ name: 'llama3.2:3b', size: 2 }, { name: 'qwen2.5-coder:7b', size: 4.7 }], error: '' }); });
 

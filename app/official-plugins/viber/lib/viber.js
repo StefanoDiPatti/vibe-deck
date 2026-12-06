@@ -256,9 +256,17 @@ function create(deps) {
     throw err('Azione Viber senza "panel", "layout", "view" o "project"', 'BAD_CONFIG');
   }
 
-  async function tasks() {
-    const st = summarize(await rawState());
-    if (!st.project) return { project: '', tasks: [] };
+  async function chosenProject(wanted) {
+    if (!wanted) return null;
+    const open = await openProjects().catch(function () { return { list: [] }; });
+    const hit = open.list.filter(function (p) { return norm(p) === norm(wanted); })[0];
+    return hit || null;
+  }
+
+  async function tasks(wanted) {
+    const chosen = await chosenProject(wanted);
+    const st = chosen ? { project: chosen } : summarize(await rawState());
+    if (!st.project) return { project: '', path: '', tasks: [] };
     let projectPath = st.project;
     try {
       const p = await agents.call('viber_task_projects', {}, UI_TIMEOUT);
@@ -276,7 +284,7 @@ function create(deps) {
       };
     });
     out.sort(function (a, b) { return (a.status === 'in_progress' ? 0 : 1) - (b.status === 'in_progress' ? 0 : 1); });
-    return { project: baseName(projectPath), tasks: out };
+    return { project: baseName(projectPath), path: chosen || '', tasks: out };
   }
 
   function stop() {

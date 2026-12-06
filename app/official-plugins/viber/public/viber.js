@@ -9,8 +9,30 @@
     'nessun agente': 'no agents', 'Viber non è aperto': 'Viber is not open',
     'Nessun progetto aperto in Viber': 'No project open in Viber',
     'Nessuna task aperta in questo progetto': 'No open task in this project', 'collegamento…': 'connecting…',
-    '· collegamento…': '· connecting…'
+    '· collegamento…': '· connecting…', 'SUL PC': 'ON PC', 'Aperto in Viber sul PC': 'Opened in Viber on the PC'
   });
+  var VbSelection = (function () {
+    var KEY = 'viber:project';
+    var current = D.store.get(KEY, '') || '';
+    var listeners = [];
+    return {
+      get: function () { return current; },
+      set: function (path) {
+        path = path || '';
+        if (path === current) return;
+        current = path;
+        if (path) D.store.set(KEY, path); else D.store.remove(KEY);
+        var copy = listeners.slice();
+        for (var i = 0; i < copy.length; i++) { try { copy[i](path); } catch (e) { if (window.console) console.error(e); } }
+      },
+      subscribe: function (fn) {
+        listeners.push(fn);
+        return function () {
+          for (var i = 0; i < listeners.length; i++) if (listeners[i] === fn) { listeners.splice(i, 1); return; }
+        };
+      }
+    };
+  })();
   var VB_STATES = { question: 'ti aspetta', working: 'al lavoro', completed: 'pronto', idle: '' };
   Widgets.register('viber', function (root, tile, app) {
     D.addClass(root, 'w-viber');
@@ -19,7 +41,7 @@
       '<div class="vb-col vb-colt"><div class="vb-h">TASK<span class="vb-tsub"></span></div><div class="vb-tasks scroll"></div></div>';
     function q(c) { return root.querySelector('.' + c); }
     var sub = q('vb-sub'), projEl = q('vb-projs'), tasksEl = q('vb-tasks'), tsub = q('vb-tsub');
-    var st = null, alive = true, busy = false, lastTasks = '', lastProjs = '';
+    var st = null, alive = true, busy = false, lastTasks = '', lastProjs = '', projList = null;
 
     function paintButtons() {
       var open = st && st.online && st.open ? ',' + st.open.join(',') + ',' : null;
@@ -44,15 +66,30 @@
         renderState();
       });
     }
+    function selectedPath(list) {
+      var sel = VbSelection.get();
+      for (var i = 0; sel && i < list.length; i++) if (list[i].path === sel) return sel;
+      for (var j = 0; j < list.length; j++) if (list[j].active) return list[j].path;
+      return '';
+    }
     function renderProjects(d) {
-      var key = JSON.stringify(d.projects);
+      projList = d.projects;
+      var sel = VbSelection.get();
+      if (sel) {
+        var still = false;
+        for (var k = 0; k < d.projects.length; k++) if (d.projects[k].path === sel) still = true;
+        if (!still) VbSelection.set('');
+      }
+      var shown = selectedPath(d.projects);
+      var key = JSON.stringify(d.projects) + '|' + shown;
       if (key === lastProjs) return;
       lastProjs = key;
+      var many = d.projects.length > 1;
       var h = '';
       for (var i = 0; i < d.projects.length; i++) {
         var p = d.projects[i], what = VB_STATES[p.state] || '';
-        h += '<div class="vb-pr st-' + p.state + (p.active ? ' on' : '') + '" data-path="' + D.esc(p.path) + '"><i class="vb-dot"></i>' +
-          '<div class="vb-pname notr">' + D.esc(p.name) + '</div>' +
+        h += '<div class="vb-pr st-' + p.state + (p.path === shown ? ' on' : '') + '" data-path="' + D.esc(p.path) + '"><i class="vb-dot"></i>' +
+          '<div class="vb-pname notr">' + (p.active && many ? '<span class="vb-pc">SUL PC</span>' : '') + D.esc(p.name) + '</div>' +
           '<div class="vb-pmeta">' + (what ? '<b>' + what + '</b>' : '') + (p.title ? '<span class="notr">' + D.esc(p.title) + '</span>' : D.esc(p.agents ? '' : 'nessun agente')) + '</div></div>';
       }
       projEl.innerHTML = h || '<div class="empty">Nessun progetto aperto in Viber</div>';
@@ -65,9 +102,11 @@
       });
     }
     function loadTasks() {
-      D.api.get('/api/plugins/viber/tasks', function (err, d) {
-        if (!alive) return;
+      var asked = VbSelection.get();
+      D.api.get('/api/plugins/viber/tasks' + (asked ? '?project=' + encodeURIComponent(asked) : ''), function (err, d) {
+        if (!alive || asked !== VbSelection.get()) return;
         if (err) { if (!lastTasks) tasksEl.innerHTML = '<div class="empty">' + D.esc(err.message) + '</div>'; return; }
+        if (asked && !d.path) VbSelection.set('');
         var key = JSON.stringify(d);
         if (key === lastTasks) return;
         lastTasks = key;
@@ -86,21 +125,40 @@
         tasksEl.innerHTML = h || '<div class="empty">Nessuna task aperta in questo progetto</div>';
       });
     }
+    function openOnPc(p) {
+      var path = p.getAttribute('data-path');
+      for (var i = 0; projList && i < projList.length; i++) {
+        if (projList[i].path === path && projList[i].active) { VbSelection.set(path); return; }
+      }
+      if (busy) return;
+      busy = true;
+      D.addClass(p, 'busy');
+      D.api.post('/api/plugins/viber/project', { target: path }, function (err, d) {
+        busy = false;
+        D.removeClass(p, 'busy');
+        if (err) { app.toast(err.message, 'err'); return; }
+        app.toast('Aperto in Viber sul PC', 'ok');
+        renderProjects(d);
+        VbSelection.set(path);
+        lastTasks = ''; loadState(); loadTasks();
+      }, 20000);
+    }
     D.bindTap(projEl, {
       scrollable: true,
+      hold: 600,
+      onShort: function (t) {
+        var p = D.closestAttr(t, 'data-path', projEl);
+        if (p) VbSelection.set(p.getAttribute('data-path'));
+      },
       onTap: function (t) {
         var p = D.closestAttr(t, 'data-path', projEl);
-        if (!p || busy || D.hasClass(p, 'on')) return;
-        busy = true;
-        D.addClass(p, 'busy');
-        D.api.post('/api/plugins/viber/project', { target: p.getAttribute('data-path') }, function (err, d) {
-          busy = false;
-          D.removeClass(p, 'busy');
-          if (err) { app.toast(err.message, 'err'); return; }
-          renderProjects(d);
-          lastTasks = ''; loadState(); loadTasks();
-        }, 20000);
+        if (p) openOnPc(p);
       }
+    });
+    var unsubscribe = VbSelection.subscribe(function () {
+      if (projList) { lastProjs = ''; renderProjects({ projects: projList }); }
+      lastTasks = '';
+      loadTasks();
     });
 
     renderState();
@@ -116,7 +174,7 @@
         if (d.projects) { renderProjects(d); lastTasks = ''; loadState(); loadTasks(); return; }
         if (d.online !== undefined) { st = d; renderState(); }
       },
-      destroy: function () { alive = false; D.stop(fast); D.stop(mid); D.stop(slow); }
+      destroy: function () { alive = false; unsubscribe(); D.stop(fast); D.stop(mid); D.stop(slow); }
     };
   });
 })();
