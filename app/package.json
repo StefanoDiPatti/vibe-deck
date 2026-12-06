@@ -1,6 +1,6 @@
 {
   "name": "vibe-deck",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "private": true,
   "description": "An open-source, fully customizable Stream Deck for old tablets and phones (down to Android 4), for Windows and Linux",
   "main": "server/index.js",
