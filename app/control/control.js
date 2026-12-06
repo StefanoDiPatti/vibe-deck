@@ -761,6 +761,7 @@
       .catch((e) => { $('pair-qr').textContent = e.message; });
   }
   function netName(n) {
+    if (/bluetooth|^bnep|^pan\d|vibedeckbt/i.test(n)) return 'Bluetooth';
     if (/^(wl|wlan|wi-?fi)/i.test(n)) return 'Wi-Fi';
     if (/^(en|eth|ethernet)/i.test(n)) return 'Cavo';
     return n;

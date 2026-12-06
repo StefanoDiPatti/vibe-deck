@@ -384,6 +384,16 @@
     D.setText(banner, 'CONNESSIONE PERSA  ·  nuovo tentativo tra ' + Math.round(retryMs / 1000) + 's');
   }
 
+  function tryOtherAddress() {
+    if (!window.Failover) return;
+    Failover.findOther(function (target) {
+      var msg = target.kind === 'bluetooth' ? 'Il PC risponde via Bluetooth: passo lì…' : 'Il PC risponde su un altro indirizzo: passo lì…';
+      D.setText(D.$('offline-wait'), msg);
+      app.toast(msg, 'info', 3000);
+      setTimeout(function () { Failover.go(target); }, 600);
+    });
+  }
+
   var offlineRetry = null;
   function showOffline(on, retryMs, retry) {
     var el = D.$('offline');
@@ -397,6 +407,7 @@
     var f = offlineRetry;
     if (!f) return;
     D.setText(D.$('offline-wait'), 'Provo a collegarmi…');
+    tryOtherAddress();
     f();
   } });
 
@@ -484,7 +495,7 @@
         var wait = BACKOFF[Math.min(app.failures, BACKOFF.length - 1)];
         app.failures++;
         outageFail();
-        if (app.failures >= 2) setOnline(false, wait);
+        if (app.failures >= 2) { setOnline(false, wait); tryOtherAddress(); }
         if (app.failures >= 3) showOffline(true, wait, function () { app.failures = 2; poll(); });
         app.pollTimer = setTimeout(poll, wait);
         return;
@@ -637,6 +648,7 @@
         setOnline(false, 4000);
         outageFail();
         showOffline(true, 4000, loadConfig);
+        tryOtherAddress();
         clearTimeout(app.cfgTimer);
         app.cfgTimer = setTimeout(loadConfig, 4000);
         return;
@@ -644,6 +656,7 @@
       outageOk();
       var first = !app.cfg;
       app.cfg = cfg;
+      if (window.Failover) Failover.remember(cfg.addresses);
       injectDraft();
       D.power.configure(cfg.power);
       burnStart();

@@ -439,6 +439,7 @@ app.get('/api/config', route(function () {
     power: tabletPower(),
     platform: platform.name,
     hostname: os.hostname(),
+    addresses: pairing.addresses(PORT),
     themes: themes.forTablet(),
     themesV: themes.stamp(),
     errors: config.errors()
@@ -521,7 +522,7 @@ function banner() {
   if (!ips.length) console.log(tr('  Nessuna rete locale trovata: il tablet non potrà collegarsi.', '  No local network found: the tablet cannot connect.'));
   ips.forEach(function (ip, i) {
     const url = 'http://' + ip.address + ':' + PORT;
-    console.log((i === 0 ? tr('  Apri sul tablet:  ', '  Open on the tablet:  ') : tr('  oppure:          ', '  or:                  ')) + url + '   (' + ip.name + ')');
+    console.log((i === 0 ? tr('  Apri sul tablet:  ', '  Open on the tablet:  ') : tr('  oppure:          ', '  or:                  ')) + url + '   (' + ip.name + (ip.kind === 'bluetooth' ? ', Bluetooth' : '') + ')');
   });
   if (token) {
     console.log(tr('  Codice di accesso: ', '  Access code: ') + token);
