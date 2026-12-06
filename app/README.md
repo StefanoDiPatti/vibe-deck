@@ -66,6 +66,16 @@ You find it in the icon menu (Windows and Linux) or in the server window (`--con
 
 That is: the address to open on the tablet, the access code, the direct link (which saves the code) and the control panel (from this PC only).
 
+### Bluetooth: when the Wi-Fi is weak
+
+The old tablet browser cannot use Bluetooth by itself, but Android 4 can join a **network over Bluetooth** (PAN): the PC becomes an access point, the tablet gets an address on it and opens the deck there like on the Wi-Fi. No app on the tablet. It is slower than Wi-Fi (about 1-2 Mbit/s, fine for buttons and widgets) and reaches about 10 m.
+
+- **Linux** (NetworkManager and BlueZ): run `scripts/linux/bluetooth.sh`. It creates the `vibe-deck-bt` network (PC at `10.44.0.1`, it hands out addresses to the tablet), opens it in `ufw`/`firewalld` (asks for the password) and makes the PC visible for 3 minutes. `bluetooth.sh pair` makes it visible again, `status` says if the tablet is connected, `remove` deletes the network.
+- **Windows 10/11**: Settings > Network & Internet > **Mobile hotspot** > *Share over*: **Bluetooth**, then turn it on. The PC is at `192.168.137.1`. The setup (`start.bat --setup`) adds the firewall rule *Vibe Deck Bluetooth* for that network only; on an older install add it from an administrator PowerShell: `New-NetFirewallRule -DisplayName "Vibe Deck Bluetooth" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow -Profile Any -RemoteAddress 192.168.137.0/24`.
+- **On the tablet**: Settings > Bluetooth, pair the PC (confirm the same code on both screens), tap the gear next to it and turn on **Internet access**. Then open `http://10.44.0.1:8787` (Linux) or `http://192.168.137.1:8787` (Windows). The control panel lists the Bluetooth address with the others, with its QR code.
+
+**Automatic switch.** The tablet remembers every address of the PC (Wi-Fi, cable, Bluetooth). When the PC stops answering, it tries the other addresses and moves to the first one that answers, keeping the access code; before moving it checks the current address again, so a restart of the deck does not make it jump. Each address has its own saved settings on the tablet (page, theme chosen on the tablet): the first time on a new address they start from the defaults. Code: `public/js/failover.js`, addresses from `server/services/pairing.js` (`/api/config` → `addresses`).
+
 ## On the tablet
 
 1. The quickest way: scan the **QR code** shown in the terminal at startup or at the top of the control panel.
@@ -675,6 +685,7 @@ Encryption protects files that get copied, synced or accidentally end up in a ba
 | Problem | Solution |
 |---|---|
 | The tablet does not connect | PC and tablet on the same network? Windows network set to *Private*? Firewall: `start.bat --setup` |
+| The Wi-Fi of the tablet keeps dropping | Use Bluetooth: see *Bluetooth: when the Wi-Fi is weak* |
 | I cannot see the icon | Look under the arrow next to the clock. If the icon is grey, open the log from its menu |
 | "Port already in use" | The deck is already running (icon or another window): close the other one |
 | Music not detected | Apple Music web / YouTube: install the extension and reload the tab. Desktop app: it must be a music app (see `services.json` → `media`) |
@@ -715,7 +726,7 @@ The guide to customize pages, buttons, actions and widgets is in the [main READM
 | `plugins/<name>/` | local plugins: extra actions, routes, pages and widgets (`npm run new:widget -- <name>`) |
 | `scripts/bootstrap.js` | automatic startup (same on Windows and Linux) |
 | `scripts/windows/` | notification area icon and hidden startup |
-| `scripts/linux/` | background startup, desktop and app menu icon |
+| `scripts/linux/` | background startup, desktop and app menu icon, Bluetooth network (`bluetooth.sh`) |
 
 **Adding a feature without touching the project:** a plugin (`npm run new:widget -- <name>`), see *Plugins* in the main README.
 

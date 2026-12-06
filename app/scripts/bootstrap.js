@@ -130,7 +130,9 @@ const windowsSetup = {
   },
   addFirewall: function (port) {
     say(tr('Windows chiederà i permessi di amministratore...', 'Windows will ask for administrator permission...'));
-    const inner = 'New-NetFirewallRule -DisplayName "Vibe Deck" -Direction Inbound -Protocol TCP -LocalPort ' + parseInt(port, 10) + ' -Action Allow -Profile Private';
+    const p = parseInt(port, 10);
+    const inner = 'New-NetFirewallRule -DisplayName "Vibe Deck" -Direction Inbound -Protocol TCP -LocalPort ' + p + ' -Action Allow -Profile Private; ' +
+      'New-NetFirewallRule -DisplayName "Vibe Deck Bluetooth" -Direction Inbound -Protocol TCP -LocalPort ' + p + ' -Action Allow -Profile Any -RemoteAddress 192.168.137.0/24';
     const encoded = Buffer.from(inner, 'utf16le').toString('base64');
     const r = ps('Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile","-EncodedCommand","' + encoded + '"');
     return r.status === 0 && windowsSetup.firewallExists();
