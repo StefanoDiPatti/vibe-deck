@@ -10,12 +10,19 @@ const SCOPES = ['rpc', 'identify', 'rpc.voice.read', 'rpc.voice.write'];
 const MEDIA_SCOPES = ['rpc.video.write', 'rpc.screenshare.write'];
 const REDIRECT = 'http://localhost';
 const RETRY_MS = 5000;
+const RECONNECT_MS = [5000, 10000, 20000, 30000, 60000];
+const WATCH_MS = 60000;
+const REFRESH_BEFORE_MS = 24 * 3600 * 1000;
 const CHANNEL_EVENTS = ['VOICE_STATE_CREATE', 'VOICE_STATE_UPDATE', 'VOICE_STATE_DELETE', 'SPEAKING_START', 'SPEAKING_STOP'];
 
 let creds = null;
 let ipc = null;
 let connecting = null;
 let lastAttempt = 0;
+let reconnectTimer = null;
+let reconnectStep = 0;
+let watchTimer = null;
+let refreshing = null;
 const S = {
   status: 'setup',
   message: '',
@@ -43,11 +50,16 @@ function configured() { const c = loadCreds(); return !!(c.clientId && c.clientS
 async function tokenRequest(params) {
   const c = loadCreds();
   const body = new URLSearchParams(Object.assign({ client_id: c.clientId, client_secret: c.clientSecret }, params));
-  const res = await fetch('https://discord.com/api/oauth2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
-  });
+  let res;
+  try {
+    res = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body
+    });
+  } catch (e) {
+    throw Object.assign(new Error('Token Discord non rinnovato: rete non raggiungibile (' + e.message + ')'), { code: 'UNAVAILABLE', network: true });
+  }
   const data = await res.json().catch(function () { return {}; });
   if (!res.ok || !data.access_token) {
     const why = data.error_description || data.error || ('HTTP ' + res.status);
@@ -91,8 +103,61 @@ function member(vs) {
 }
 
 function setStatus(status, message) {
+  const changed = S.status !== status || S.message !== (message || '');
   S.status = status;
   S.message = message || '';
+  if (changed && (status === 'offline' || status === 'unauthorized') && message) log.info('discord', status + ': ' + message);
+}
+
+function cancelReconnect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer || !configured() || S.status === 'setup' || S.status === 'unauthorized') return;
+  const wait = RECONNECT_MS[Math.min(reconnectStep, RECONNECT_MS.length - 1)];
+  reconnectStep++;
+  reconnectTimer = setTimeout(function () {
+    reconnectTimer = null;
+    ensure(true);
+  }, wait);
+  if (reconnectTimer.unref) reconnectTimer.unref();
+}
+
+function tokenExpiring(margin) {
+  const c = loadCreds();
+  return !!(c.refreshToken && c.expiresAt && Date.now() > c.expiresAt - margin);
+}
+
+function refreshToken() {
+  if (refreshing) return refreshing;
+  refreshing = tokenRequest({ grant_type: 'refresh_token', refresh_token: loadCreds().refreshToken })
+    .then(function () { log.info('discord', 'token rinnovato'); })
+    .catch(function (e) { log.warn('discord', 'rinnovo del token: ' + e.message); throw e; })
+    .finally(function () { refreshing = null; });
+  return refreshing;
+}
+
+function watch() {
+  if (!configured()) return;
+  if (S.status === 'ready' && tokenExpiring(REFRESH_BEFORE_MS)) refreshToken().catch(function () {});
+  if (S.status === 'offline' && !connecting) scheduleReconnect();
+}
+
+function start() {
+  if (watchTimer) return;
+  watchTimer = setInterval(watch, WATCH_MS);
+  if (watchTimer.unref) watchTimer.unref();
+  ensure(true);
+}
+
+function stop() {
+  clearInterval(watchTimer);
+  watchTimer = null;
+  cancelReconnect();
+  if (ipc && !ipc.closed) ipc.close('dock fermata');
+  ipc = null;
 }
 
 function reset() {
@@ -104,16 +169,16 @@ async function authenticate() {
   const c = loadCreds();
   let token = c.accessToken;
   if (!token) throw Object.assign(new Error('Da autorizzare'), { needAuth: true });
-  if (c.expiresAt && Date.now() > c.expiresAt - 60000 && c.refreshToken) {
-    try { token = await tokenRequest({ grant_type: 'refresh_token', refresh_token: c.refreshToken }); } catch (e) {
-      throw Object.assign(e, { needAuth: true });
+  if (tokenExpiring(REFRESH_BEFORE_MS)) {
+    try { await refreshToken(); token = loadCreds().accessToken; } catch (e) {
+      if (c.expiresAt && Date.now() > c.expiresAt - 60000) throw Object.assign(e, { needAuth: !e.network });
     }
   }
   try {
     const data = await ipc.request('AUTHENTICATE', { access_token: token });
     S.user = data && data.user ? { id: data.user.id, name: data.user.global_name || data.user.username, avatar: avatar(data.user) } : null;
   } catch (e) {
-    throw Object.assign(e, { needAuth: true });
+    throw Object.assign(e, { needAuth: !!(ipc && !ipc.closed) && e.discordCode != null });
   }
 }
 
@@ -180,10 +245,16 @@ function ensure(force) {
       await authenticate();
       await afterReady();
       setStatus('ready');
+      reconnectStep = 0;
+      cancelReconnect();
       log.info('discord', 'collegato come ' + (S.user ? S.user.name : '?'));
     } catch (e) {
+      if (ipc && !ipc.closed && !e.needAuth) ipc.close('collegamento non riuscito');
       if (e.needAuth) setStatus('unauthorized', S.authError || 'Autorizza la dock dal pannello di controllo sul PC');
-      else setStatus('offline', e.message);
+      else {
+        setStatus('offline', e.message);
+        if (watchTimer) scheduleReconnect();
+      }
     } finally {
       connecting = null;
     }
@@ -196,10 +267,19 @@ async function open() {
   reset();
   ipc = new DiscordIpc();
   ipc.on('event', onEvent);
-  ipc.on('close', function () {
-    if (S.status === 'ready') log.info('discord', 'collegamento chiuso');
+  const mine = ipc;
+  mine.on('close', function (reason) {
+    if (ipc !== mine) return;
+    const wasReady = S.status === 'ready';
+    if (wasReady) log.info('discord', 'collegamento chiuso: ' + (reason || 'motivo sconosciuto'));
     reset();
-    if (S.status !== 'setup') setStatus('offline', 'Discord chiuso');
+    if (S.status === 'setup') return;
+    if (wasReady) {
+      S.message = 'Discord chiuso';
+      S.status = 'offline';
+      reconnectStep = 0;
+      scheduleReconnect();
+    }
   });
   await ipc.connect(loadCreds().clientId);
 }
@@ -244,7 +324,8 @@ async function exchangeCode(code) {
 
 async function authorize() {
   if (!configured()) throw Object.assign(new Error('Inserisci prima Client ID e Client Secret'), { code: 'BAD_REQUEST' });
-  if (ipc && !ipc.closed) ipc.close();
+  cancelReconnect();
+  if (ipc && !ipc.closed) ipc.close('nuova autorizzazione');
   ipc = null;
   S.authError = '';
   setStatus('connecting', 'In attesa della conferma su Discord');
@@ -280,7 +361,8 @@ function setup(clientId, clientSecret) {
 }
 
 function logout() {
-  if (ipc && !ipc.closed) ipc.close();
+  cancelReconnect();
+  if (ipc && !ipc.closed) ipc.close('scollegato dal pannello');
   ipc = null;
   creds = {};
   try { fs.unlinkSync(FILE); } catch (e) { }
@@ -441,6 +523,8 @@ function panelInfo() {
 }
 
 module.exports = {
+  start: start,
+  stop: stop,
   ensure: ensure,
   state: state,
   guilds: guilds,

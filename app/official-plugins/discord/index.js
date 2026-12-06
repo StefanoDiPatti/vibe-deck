@@ -45,6 +45,10 @@ async function command(a, ctx) {
 
 module.exports = {
   description: 'Discord voice from the tablet: rooms, who is talking, mute, webcam, Go Live',
+  hooks: {
+    start: function () { discord.start(); },
+    stop: function () { discord.stop(); }
+  },
   actions: { discord: command },
   routes: function (router, ctx) {
     const r = ctx.route;
