@@ -28,8 +28,8 @@ function encode(op, data) {
   return Buffer.concat([head, json]);
 }
 
-function rpcError(message, code) {
-  return Object.assign(new Error(message), { code: 'UNAVAILABLE', discordCode: code });
+function rpcError(message, code, extra) {
+  return Object.assign(new Error(message), { code: 'UNAVAILABLE', discordCode: code }, extra || {});
 }
 
 class DiscordIpc extends EventEmitter {
@@ -39,6 +39,7 @@ class DiscordIpc extends EventEmitter {
     this.buffer = Buffer.alloc(0);
     this.pending = new Map();
     this.closed = true;
+    this.closeReason = '';
   }
 
   connect(clientId) {
@@ -52,7 +53,10 @@ class DiscordIpc extends EventEmitter {
         let opened = false;
         sock.once('connect', function () {
           opened = true;
-          self.attach(sock, clientId).then(resolve, reject);
+          self.attach(sock, clientId).then(resolve, function (e) {
+            if (e.silent && i < list.length) { self.removeAllListeners('ready'); self.removeAllListeners('handshake-closed'); next(); return; }
+            reject(e);
+          });
         });
         sock.once('error', function () { if (!opened) next(); });
       }
@@ -65,16 +69,22 @@ class DiscordIpc extends EventEmitter {
     this.socket = sock;
     this.closed = false;
     this.buffer = Buffer.alloc(0);
+    this.closeReason = '';
     return new Promise(function (resolve, reject) {
-      const timer = setTimeout(function () { reject(rpcError('Discord non risponde')); self.close(); }, TIMEOUT);
-      self.once('ready', function (data) { clearTimeout(timer); resolve(data); });
+      let done = false;
+      function finish(fn, value) { if (done) return; done = true; clearTimeout(timer); fn(value); }
+      const timer = setTimeout(function () { finish(reject, rpcError('Discord non risponde', null, { silent: true })); self.close('nessuna risposta al collegamento'); }, TIMEOUT);
+      self.once('ready', function (data) { finish(resolve, data); });
       self.once('handshake-closed', function (data) {
-        clearTimeout(timer);
-        reject(rpcError('Discord ha rifiutato il collegamento: ' + ((data && data.message) || 'motivo sconosciuto'), data && data.code));
+        finish(reject, rpcError('Discord ha rifiutato il collegamento: ' + ((data && data.message) || 'motivo sconosciuto'), data && data.code));
       });
-      sock.on('data', function (chunk) { self.onData(chunk); });
-      sock.on('close', function () { self.onClose(); });
-      sock.on('error', function () { });
+      sock.on('data', function (chunk) { if (self.socket === sock) self.onData(chunk); });
+      sock.on('close', function () {
+        if (self.socket !== sock) return;
+        self.onClose();
+        finish(reject, rpcError('Discord ha chiuso il collegamento prima di rispondere', null, { silent: true }));
+      });
+      sock.on('error', function (e) { if (self.socket === sock && !self.closeReason) self.closeReason = 'errore del socket: ' + e.message; });
       sock.write(encode(OP.HANDSHAKE, { v: 1, client_id: String(clientId) }));
     });
   }
@@ -94,7 +104,12 @@ class DiscordIpc extends EventEmitter {
 
   onMessage(op, msg) {
     if (op === OP.PING) { this.send(OP.PONG, msg); return; }
-    if (op === OP.CLOSE) { this.emit('handshake-closed', msg); this.close(); return; }
+    if (op === OP.CLOSE) {
+      this.closeReason = 'Discord ha chiuso' + (msg && (msg.code || msg.message) ? ' (' + [msg.code, msg.message].filter(Boolean).join(' ') + ')' : '');
+      this.emit('handshake-closed', msg);
+      this.close();
+      return;
+    }
     if (op !== OP.FRAME || !msg) return;
     if (msg.cmd === 'DISPATCH' && msg.evt === 'READY') { this.emit('ready', msg.data); return; }
     if (msg.nonce && this.pending.has(msg.nonce)) {
@@ -113,7 +128,7 @@ class DiscordIpc extends EventEmitter {
     this.closed = true;
     this.pending.forEach(function (p) { clearTimeout(p.timer); p.reject(rpcError('Collegamento con Discord chiuso')); });
     this.pending.clear();
-    this.emit('close');
+    this.emit('close', this.closeReason || 'socket chiuso da Discord');
   }
 
   send(op, data) {
@@ -136,7 +151,8 @@ class DiscordIpc extends EventEmitter {
     });
   }
 
-  close() {
+  close(reason) {
+    if (reason && !this.closeReason) this.closeReason = reason;
     if (this.socket) { try { this.socket.destroy(); } catch (e) { } }
     this.onClose();
   }
