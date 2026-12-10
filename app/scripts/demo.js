@@ -10,6 +10,7 @@ process.env.DOCK_CONFIG_DIR = process.env.DOCK_CONFIG_DIR || path.join(tmp, 'con
 process.env.DOCK_DATA_DIR = path.join(tmp, 'data');
 process.env.DOCK_TOKEN = process.env.DOCK_TOKEN || 'DEMO1234';
 process.env.DOCK_NO_QR = '1';
+process.env.DOCK_BLUETOOTH = 'off';
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error';
 os.hostname = function () { return 'MY-PC'; };
 os.networkInterfaces = function () {

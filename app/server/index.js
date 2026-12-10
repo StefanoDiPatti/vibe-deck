@@ -16,6 +16,7 @@ const bridge = require('./services/bridge');
 const voice = require('./services/voice');
 const appsState = require('./services/apps');
 const pairing = require('./services/pairing');
+const btnet = require('./services/btnet');
 const configCheck = require('./check');
 const plugins = require('./plugins');
 const home = require('./home');
@@ -569,6 +570,7 @@ function start() {
         safeCheck().filter(function (x) { return x.level === 'error'; }).forEach(function (x) { log.warn('config', x.where + ': ' + x.message); });
         plugins.hook('start');
         rules.engine.start();
+        btnet.start(pairing.refreshSpare);
         resolve(server);
       });
       server.keepAliveTimeout = 65000;
@@ -585,6 +587,7 @@ function shutdown(code) {
   rules.engine.stop();
   permissions.broker.cancelAll();
   system.stop();
+  btnet.stop();
   plugins.hook('stop');
   platform.shutdown();
   process.exit(typeof code === 'number' ? code : 0);
