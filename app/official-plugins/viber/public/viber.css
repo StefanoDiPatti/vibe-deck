@@ -27,6 +27,10 @@
 .vb-tmeta { font-size: 11px; color: #8b9bab; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vb-chip { display: inline-block; font-size: 10px; font-weight: bold; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 5px; background: #2a3746; color: #c6d1dc; margin-right: 6px; }
 .vb-task.doing .vb-chip { background: #1f3b63; color: #6cb6ff; }
+.vb-task.finished { -webkit-box-shadow: inset 3px 0 0 #3fb950; box-shadow: inset 3px 0 0 #3fb950; }
+.vb-task.finished .vb-chip { background: #1d3b27; color: #56d364; }
+.vb-task.finished .vb-ttext { color: #9fb3c8; }
+.vb-count { font-weight: bold; color: #c6d1dc; margin-right: 6px; }
 .vb-step { position: relative; font-size: 12px; color: #9fb3c8; padding: 3px 0 0 20px; line-height: 1.3; }
 .vb-step svg.ic { position: absolute; left: 0; top: 4px; width: 14px; height: 14px; fill: #6e7f90; }
 .vb-only-projects .vb-colt, .vb-only-tasks .vb-colp { display: none; }
