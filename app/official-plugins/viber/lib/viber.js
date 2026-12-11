@@ -37,6 +37,34 @@ function summarize(st) {
   return { project: project, name: project ? baseName(project) : '', active: active, open: Object.keys(open) };
 }
 
+const TASK_STATES = [
+  { name: 'finished', match: function (t, p) { return t.status === 'done' || (p.total > 0 && p.done === p.total); } },
+  { name: 'doing', match: function (t, p) { return t.status === 'in_progress' || p.done > 0; } },
+  { name: 'open', match: function () { return true; } }
+];
+const SHOW_ORDER = ['doing', 'open', 'finished'];
+
+function taskState(t, progress) {
+  return TASK_STATES.filter(function (s) { return s.match(t, progress); })[0].name;
+}
+
+function taskTree(all) {
+  const byParent = {};
+  all.forEach(function (t) { if (t.parentId) (byParent[t.parentId] = byParent[t.parentId] || []).push(t); });
+  return all.filter(function (t) { return !t.parentId && t.status !== 'done'; }).map(function (t) {
+    const steps = (byParent[t.id] || []).map(function (s) { return { id: s.id, text: s.text, status: s.status }; });
+    const progress = { done: steps.filter(function (s) { return s.status === 'done'; }).length, total: steps.length };
+    return {
+      id: t.id, text: t.text, status: t.status, state: taskState(t, progress),
+      done: progress.done, total: progress.total,
+      branch: t.assignee ? t.assignee.branch || '' : '',
+      steps: steps
+    };
+  }).map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
+    return (SHOW_ORDER.indexOf(a.t.state) - SHOW_ORDER.indexOf(b.t.state)) || (a.i - b.i);
+  }).map(function (x) { return x.t; });
+}
+
 function shownIn(msg) {
   const m = /\(showing: ([^)]+)\)/.exec(String(msg || ''));
   return m ? m[1].trim() : '';
@@ -272,18 +300,8 @@ function create(deps) {
       const p = await agents.call('viber_task_projects', {}, UI_TIMEOUT);
       projectPath = projectOf(st.project, (p && p.projects) || []) || projectPath;
     } catch (e) { }
-    const r = await agents.call('viber_task_list', { projectPath: projectPath, includeDone: false }, UI_TIMEOUT);
-    const all = (r && r.tasks) || [];
-    const byParent = {};
-    all.forEach(function (t) { if (t.parentId) (byParent[t.parentId] = byParent[t.parentId] || []).push(t); });
-    const out = all.filter(function (t) { return !t.parentId; }).map(function (t) {
-      return {
-        id: t.id, text: t.text, status: t.status,
-        branch: t.assignee ? t.assignee.branch || '' : '',
-        steps: (byParent[t.id] || []).map(function (s) { return { id: s.id, text: s.text, status: s.status }; })
-      };
-    });
-    out.sort(function (a, b) { return (a.status === 'in_progress' ? 0 : 1) - (b.status === 'in_progress' ? 0 : 1); });
+    const r = await agents.call('viber_task_list', { projectPath: projectPath, includeDone: true }, UI_TIMEOUT);
+    const out = taskTree((r && r.tasks) || []);
     return { project: baseName(projectPath), path: chosen || '', tasks: out };
   }
 
@@ -302,5 +320,5 @@ function create(deps) {
 
 module.exports = {
   create: create, PANELS: PANELS, LAYOUTS: LAYOUTS, VIEWS: VIEWS,
-  summarize: summarize, projectOf: projectOf, shownIn: shownIn, openIn: openIn, friendly: friendly
+  summarize: summarize, taskTree: taskTree, projectOf: projectOf, shownIn: shownIn, openIn: openIn, friendly: friendly
 };

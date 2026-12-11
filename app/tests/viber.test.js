@@ -58,7 +58,7 @@ const WORLD = function () {
     agents: [{ agent: 'alpha', title: 'Uno', state: 'idle', machine: 'pc' }, { agent: 'alpha-wt', title: 'Due', state: 'question', machine: 'pc' },
       { agent: 'beta', title: 'Tre', state: 'working', machine: 'pc' }, { agent: 'beta', title: 'Altro PC', state: 'question', machine: 'laptop' }],
     tasks: { beta: [{ id: 't1', text: 'Aperta', status: 'open' }, { id: 't2', text: 'In corso', status: 'in_progress', assignee: { branch: 'feat/x' } },
-      { id: 's1', parentId: 't2', text: 'Passo', status: 'done' }] }
+      { id: 's1', parentId: 't2', text: 'Passo', status: 'done' }, { id: 's2', parentId: 't2', text: 'Dopo', status: 'open' }] }
   };
 };
 
@@ -150,7 +150,23 @@ test('Viber via MCP: task del progetto mostrato, in corso per prime, con i passi
   const f = await fakeViber(t, WORLD());
   const r = await f.svc.tasks();
   assert.strictEqual(r.project, 'beta');
-  assert.deepStrictEqual(r.tasks.map(function (x) { return [x.text, x.status, x.branch, x.steps.length]; }), [['In corso', 'in_progress', 'feat/x', 1], ['Aperta', 'open', '', 0]]);
+  assert.deepStrictEqual(r.tasks.map(function (x) { return [x.text, x.status, x.branch, x.steps.length]; }), [['In corso', 'in_progress', 'feat/x', 2], ['Aperta', 'open', '', 0]]);
+  assert.ok(f.calls().filter(function (c) { return c.tool === 'viber_task_list'; }).every(function (c) { return c.args.includeDone === true; }));
+});
+
+test('Viber tasks: done steps stay visible with a counter, finished tasks last, closed tasks hidden', function () {
+  const out = viber.taskTree([
+    { id: 'a', text: 'All steps done', status: 'in_progress' },
+    { id: 'a1', parentId: 'a', text: 'One', status: 'done' }, { id: 'a2', parentId: 'a', text: 'Two', status: 'done' },
+    { id: 'b', text: 'Half', status: 'in_progress' },
+    { id: 'b1', parentId: 'b', text: 'Done', status: 'done' }, { id: 'b2', parentId: 'b', text: 'Next', status: 'open' },
+    { id: 'c', text: 'Untouched', status: 'open' },
+    { id: 'd', text: 'Steps started', status: 'open' }, { id: 'd1', parentId: 'd', text: 'Done', status: 'done' }, { id: 'd2', parentId: 'd', text: 'Rest', status: 'open' },
+    { id: 'e', text: 'Closed', status: 'done' }, { id: 'e1', parentId: 'e', text: 'Old', status: 'done' }
+  ]);
+  assert.deepStrictEqual(out.map(function (t) { return [t.text, t.state, t.done + '/' + t.total]; }),
+    [['Half', 'doing', '1/2'], ['Steps started', 'doing', '1/2'], ['Untouched', 'open', '0/0'], ['All steps done', 'finished', '2/2']]);
+  assert.deepStrictEqual(out[0].steps.map(function (s) { return s.status; }), ['done', 'open']);
 });
 
 test('Viber via MCP: task of the project picked on the tablet, without switching project on the PC', async function (t) {

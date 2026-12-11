@@ -250,30 +250,42 @@ demo.get('/api/plugins/discord/channels', function (req, res) {
   ok(res, [{ id: 'c1', name: 'Living room', type: 'voice', members: 3 }, { id: 'c2', name: 'Games', type: 'voice', members: 0 }]);
 });
 
+const VIBER_PROJECTS = [
+  { path: '/home/demo/shop-web', name: 'shop-web', state: 'working', agents: 1, title: 'One-tap payment' },
+  { path: '/home/demo/shop-api', name: 'shop-api', state: 'question', agents: 1, title: 'Filter orders by date' },
+  { path: '/home/demo/blog', name: 'blog', state: 'completed', agents: 1, title: 'Dark theme' }];
+let viberPc = '/home/demo/shop-web';
+function viberProjects() {
+  return { projects: VIBER_PROJECTS.map(function (p) { return Object.assign({ active: p.path === viberPc }, p); }) };
+}
 demo.get('/api/plugins/viber/state', function (req, res) {
-  ok(res, { online: true, panels: ['terminal', 'git', 'browser', 'chat', 'tasks', 'files'], project: '/home/demo/shop-web', name: 'shop-web', active: 'chat', open: ['terminal', 'git', 'browser', 'chat', 'tasks', 'files'] });
+  ok(res, { online: true, panels: ['terminal', 'git', 'browser', 'chat', 'tasks', 'files'], project: viberPc, name: viberPc.split('/').pop(), active: 'chat', open: ['terminal', 'git', 'browser', 'chat', 'tasks', 'files'] });
 });
-demo.get('/api/plugins/viber/projects', function (req, res) {
-  ok(res, { projects: [
-    { path: '/home/demo/shop-web', name: 'shop-web', active: true, state: 'working', agents: 1, title: 'One-tap payment' },
-    { path: '/home/demo/shop-api', name: 'shop-api', active: false, state: 'question', agents: 1, title: 'Filter orders by date' },
-    { path: '/home/demo/blog', name: 'blog', active: false, state: 'completed', agents: 1, title: 'Dark theme' }] });
-});
+demo.get('/api/plugins/viber/projects', function (req, res) { ok(res, viberProjects()); });
 const VIBER_TASKS = {
-  '/home/demo/shop-web': [{ id: 't1', text: 'One-tap payment', status: 'in_progress', branch: 'feature/payment', steps: [
-    { text: 'Button in the cart', status: 'done' }, { text: 'Fingerprint confirmation', status: 'in_progress' }, { text: 'Tests and PR', status: 'open' }] }],
-  '/home/demo/shop-api': [{ id: 't2', text: 'Filter orders by date', status: 'in_progress', branch: 'feature/order-filter', steps: [
+  '/home/demo/shop-web': [{ id: 't1', text: 'One-tap payment', status: 'in_progress', state: 'doing', done: 1, total: 3, branch: 'feature/payment', steps: [
+    { text: 'Button in the cart', status: 'done' }, { text: 'Fingerprint confirmation', status: 'in_progress' }, { text: 'Tests and PR', status: 'open' }] },
+  { id: 't4', text: 'Cart badge', status: 'in_progress', state: 'finished', done: 2, total: 2, branch: 'feature/cart-badge', steps: [
+    { text: 'Counter on the icon', status: 'done' }, { text: 'Tests', status: 'done' }] }],
+  '/home/demo/shop-api': [{ id: 't2', text: 'Filter orders by date', status: 'in_progress', state: 'doing', done: 0, total: 2, branch: 'feature/order-filter', steps: [
     { text: 'Query with a date range', status: 'in_progress' }, { text: 'Docs', status: 'open' }] }],
-  '/home/demo/blog': [{ id: 't3', text: 'Dark theme', status: 'open', branch: '', steps: [] }]
+  '/home/demo/blog': [{ id: 't3', text: 'Dark theme', status: 'open', state: 'open', done: 0, total: 0, branch: '', steps: [] }]
 };
 demo.get('/api/plugins/viber/tasks', function (req, res) {
   const asked = String(req.query.project || '');
-  const pick = VIBER_TASKS[asked] ? asked : '/home/demo/shop-web';
+  const pick = VIBER_TASKS[asked] ? asked : viberPc;
   ok(res, { project: pick.split('/').pop(), path: VIBER_TASKS[asked] ? asked : '', tasks: VIBER_TASKS[pick] });
 });
 demo.post('/api/plugins/viber/project', express.json(), function (req, res) {
-  demoActions.push({ type: 'viber', project: String((req.body || {}).target || '') });
-  ok(res, { projects: [] });
+  const target = String((req.body || {}).target || '');
+  demoActions.push({ type: 'viber', project: target });
+  if (VIBER_TASKS[target]) viberPc = target;
+  ok(res, viberProjects());
+});
+demo.post('/api/demo/viber-pc', express.json(), function (req, res) {
+  const target = String((req.body || {}).project || '');
+  if (VIBER_TASKS[target]) viberPc = target;
+  ok(res, { project: viberPc });
 });
 demo.get('/api/plugins/ollama/models', function (req, res) { ok(res, { running: true, models: [{ name: 'llama3.2:3b', size: 2 }, { name: 'qwen2.5-coder:7b', size: 4.7 }], error: '' }); });
 
