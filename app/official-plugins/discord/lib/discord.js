@@ -4,6 +4,7 @@ const paths = require('../../../server/paths');
 const log = require('../../../server/log');
 const secrets = require('../../../server/secrets');
 const { DiscordIpc } = require('./discord-ipc');
+const { CaptureProbe } = require('./linux-live');
 
 const FILE = path.join(paths.DATA_DIR, 'discord.json');
 const SCOPES = ['rpc', 'identify', 'rpc.voice.read', 'rpc.voice.write'];
@@ -23,6 +24,9 @@ let reconnectTimer = null;
 let reconnectStep = 0;
 let watchTimer = null;
 let refreshing = null;
+let secretRefused = false;
+let probe = process.platform === 'linux' ? new CaptureProbe() : null;
+let liveKnown = false;
 const S = {
   status: 'setup',
   message: '',
@@ -42,6 +46,7 @@ function loadCreds() {
   return creds;
 }
 function saveCreds(patch) {
+  if (patch.clientSecret || patch.accessToken) { secretRefused = false; S.authError = ''; }
   creds = Object.assign({}, loadCreds(), patch);
   secrets.writeJson(FILE, creds);
 }
@@ -137,16 +142,25 @@ function tokenExpiring(margin) {
 
 function refreshToken() {
   if (refreshing) return refreshing;
+  if (secretRefused) return Promise.reject(Object.assign(new Error(S.authError), { code: 'UNAVAILABLE', oauth: 'invalid_client' }));
   refreshing = tokenRequest({ grant_type: 'refresh_token', refresh_token: loadCreds().refreshToken })
     .then(function () { log.info('discord', 'token rinnovato'); })
-    .catch(function (e) { log.warn('discord', 'rinnovo del token: ' + e.message); throw e; })
+    .catch(function (e) {
+      log.warn('discord', 'rinnovo del token: ' + e.message);
+      if (e.oauth === 'invalid_client') {
+        secretRefused = true;
+        S.authError = explainAuth(e);
+        log.warn('discord', S.authError);
+      }
+      throw e;
+    })
     .finally(function () { refreshing = null; });
   return refreshing;
 }
 
 function watch() {
   if (!configured()) return;
-  if (S.status === 'ready' && tokenExpiring(REFRESH_BEFORE_MS)) refreshToken().catch(function () {});
+  if (S.status === 'ready' && !secretRefused && tokenExpiring(REFRESH_BEFORE_MS)) refreshToken().catch(function () {});
   if (S.status === 'offline' && !connecting) scheduleReconnect();
 }
 
@@ -295,7 +309,7 @@ function explainAuth(e) {
     return 'Nella tua app Discord manca il redirect. Developer Portal > la tua app > OAuth2 > sezione Redirects: premi "Add Redirect", ' +
       'scrivi ' + REDIRECT + ', poi premi "Save Changes" nella barra verde in basso e riprova. (Discord: ' + m + ')';
   }
-  if (/invalid_client|client_secret/i.test(m)) return 'Client Secret non valido: copialo di nuovo dal Developer Portal (OAuth2 > Reset Secret).';
+  if (/invalid_client|client_secret/i.test(m)) return 'Client Secret non valido: copialo di nuovo dal Developer Portal (OAuth2 > Reset Secret). Ogni Reset Secret annulla quello vecchio: se la dock è su più PC, incolla lo stesso su tutti.';
   if (/cancel|denied/i.test(m)) return 'Autorizzazione annullata su Discord.';
   return m;
 }
@@ -461,6 +475,13 @@ async function join(channelId) {
   return state();
 }
 
+async function syncLive(force) {
+  if (!probe || !S.channel || S.status !== 'ready') return;
+  const on = await probe.read(force);
+  liveKnown = on !== null;
+  if (liveKnown) S.media.stream = on;
+}
+
 function mediaAllowed() {
   const sc = loadCreds().scopes || [];
   return MEDIA_SCOPES.every(function (x) { return sc.indexOf(x) >= 0; });
@@ -484,7 +505,7 @@ async function toggleMedia(what, pid) {
       log.debug('discord', 'Go Live con pid ' + args.pid + ': ' + e.message);
       await ipc.request(cmd, {});
     }
-    S.media[what] = !S.media[what];
+    if (what !== 'stream' || !liveKnown) S.media[what] = !S.media[what];
   } catch (e) {
     if (/scope|authenticated/i.test(e.message)) {
       throw Object.assign(new Error('Discord non ha concesso questo permesso alla dock: riautorizza dal pannello di controllo'), { code: 'UNAVAILABLE' });
@@ -524,7 +545,7 @@ async function image(p) {
 
 function panelInfo() {
   const c = loadCreds();
-  return Object.assign(state(), { clientId: c.clientId || '', hasSecret: !!c.clientSecret, redirect: REDIRECT, authError: S.authError });
+  return Object.assign(state(), { clientId: c.clientId || '', hasSecret: !!c.clientSecret, redirect: REDIRECT, linux: process.platform === 'linux', authError: S.authError });
 }
 
 module.exports = {
@@ -536,6 +557,7 @@ module.exports = {
   channels: channels,
   toggle: toggle,
   toggleMedia: toggleMedia,
+  syncLive: syncLive,
   join: join,
   userVoice: userVoice,
   image: image,
@@ -545,5 +567,6 @@ module.exports = {
   panelInfo: panelInfo,
   configured: configured,
   _member: member,
+  _setProbe: function (p) { probe = p; liveKnown = false; },
   _img: img
 };

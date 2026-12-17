@@ -1,5 +1,6 @@
 'use strict';
 const discord = require('./lib/discord');
+const linuxLive = require('./lib/linux-live');
 const appsState = require('../../server/services/apps');
 
 const COMMANDS = ['mute', 'deaf', 'video', 'stream'];
@@ -25,6 +26,17 @@ async function runningGame(ctx) {
   return null;
 }
 
+async function linuxMedia(what, was, ctx) {
+  const st = await discord.toggleMedia(what, null);
+  if (was) return Object.assign(st, { message: what === 'video' ? 'Webcam spenta' : 'Condivisione fermata' });
+  await linuxLive.showDiscord(ctx.platform);
+  if (what === 'video') return Object.assign(st, { message: 'Webcam accesa' });
+  const game = await linuxLive.openGame(ctx.platform);
+  return Object.assign(st, {
+    message: game ? 'Scegli cosa trasmettere sul PC. Non si apre niente? In Discord > Impostazioni > Giochi registrati spegni il rilevamento del gioco' : 'Scegli cosa trasmettere nella finestra di Discord sul PC'
+  });
+}
+
 async function command(a, ctx) {
   const what = String(a.command || '');
   if (COMMANDS.indexOf(what) < 0) throw fail('Comando Discord sconosciuto: ' + what, 'BAD_CONFIG');
@@ -35,7 +47,9 @@ async function command(a, ctx) {
     return Object.assign(discord.state(), { message: (what === 'mute' ? 'Mute' : 'Silenzia') + ' inviato a Discord (scorciatoia)' });
   }
   if (what === 'mute' || what === 'deaf') return Object.assign(await discord.toggle(what), { message: null });
+  await discord.syncLive(true);
   const was = discord.state().voice[what];
+  if (ctx.platform.name === 'linux') return linuxMedia(what, was, ctx);
   const game = what === 'stream' && !was ? await runningGame(ctx) : null;
   const st = await discord.toggleMedia(what, game ? game.pid : null);
   const message = what === 'video' ? (was ? 'Webcam spenta' : 'Webcam accesa') :
@@ -52,7 +66,7 @@ module.exports = {
   actions: { discord: command },
   routes: function (router, ctx) {
     const r = ctx.route;
-    router.get('/state', r(async function () { await discord.ensure(); return discord.state(); }));
+    router.get('/state', r(async function () { await discord.ensure(); await discord.syncLive(); return discord.state(); }));
     router.get('/guilds', r(function (req) { return discord.guilds(req.query.refresh === '1'); }));
     router.get('/channels', r(function (req) { return discord.channels(String(req.query.guild || '')); }));
     router.post('/toggle', r(function (req) {

@@ -35,7 +35,7 @@
     D.setText(t, msg);
     t.className = 'show ' + (kind || '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = ''; }, ms || (kind === 'err' ? 4000 : 2200));
+    toastTimer = setTimeout(function () { t.className = ''; }, ms || Math.max(kind === 'err' ? 4000 : 2200, String(msg).length * 60));
   };
 
   function showModal(title, body) {

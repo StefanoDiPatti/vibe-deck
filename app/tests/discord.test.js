@@ -15,7 +15,7 @@ const secrets = require('../server/secrets');
 const WIN = process.platform === 'win32' ? 'Discord uses named pipes on Windows, the fake server listens on a Unix socket' : false;
 const { encode, OP } = require('../official-plugins/discord/lib/discord-ipc');
 
-function fakeDiscord(file) {
+function fakeDiscord(file, answer) {
   const sockets = new Set();
   let handshakes = 0;
   const server = net.createServer(function (sock) {
@@ -39,6 +39,8 @@ function fakeDiscord(file) {
         let data = {};
         if (msg.cmd === 'AUTHENTICATE') data = { user: { id: '1', username: 'prova' } };
         if (msg.cmd === 'GET_SELECTED_VOICE_CHANNEL') data = null;
+        const custom = answer && answer(msg);
+        if (custom) data = custom;
         sock.write(encode(OP.FRAME, { cmd: msg.cmd, nonce: msg.nonce, data: data }));
       }
     });
@@ -111,5 +113,103 @@ test('a socket that never answers does not block the next candidate', { timeout:
     await fake.close();
     held.forEach(function (s) { s.destroy(); });
     await new Promise(function (r) { mute.close(r); });
+  }
+});
+
+const linuxLive = require('../official-plugins/discord/lib/linux-live');
+
+function pipewire(binary, role) {
+  return JSON.stringify([
+    { id: 5, info: { props: { 'application.process.binary': binary } } },
+    { id: 9, info: { props: { 'media.class': 'Stream/Input/Video', 'client.id': 5, 'media.role': role, 'node.name': 'webrtc-consume-stream' } } }
+  ]);
+}
+
+test('linux: the live state comes from PipeWire', async function () {
+  const read = function (text) { return new linuxLive.CaptureProbe(function () { return text; }).read(); };
+  assert.strictEqual(await read(pipewire('Discord')), true);
+  assert.strictEqual(await read(pipewire('plasmashell')), false);
+  assert.strictEqual(await read(pipewire('Discord', 'Camera')), false);
+  assert.strictEqual(await read('[]'), false);
+  assert.strictEqual(await read(null), null);
+  assert.strictEqual(await read('broken'), null);
+});
+
+test('linux: LIVE shows the Discord window and warns when a game is open', { timeout: 30000, skip: WIN }, async function () {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-discord-live-'));
+  const old = process.env.XDG_RUNTIME_DIR;
+  process.env.XDG_RUNTIME_DIR = dir;
+  const asked = [];
+  const fake = fakeDiscord(path.join(dir, 'discord-ipc-0'), function (msg) {
+    asked.push(msg.cmd);
+    if (msg.cmd === 'GET_SELECTED_VOICE_CHANNEL') return { id: '7', name: 'room', guild_id: '8', voice_states: [] };
+  });
+  await fake.listen();
+  secrets.writeJson(path.join(process.env.DOCK_DATA_DIR, 'discord.json'), {
+    clientId: '123456789012345678', clientSecret: 'x', accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() + 7 * 86400000,
+    scopes: ['rpc', 'rpc.video.write', 'rpc.screenshare.write']
+  });
+  ['discord', 'linux-live'].forEach(function (m) { delete require.cache[require.resolve('../official-plugins/discord/lib/' + m)]; });
+  delete require.cache[require.resolve('../official-plugins/discord/index.js')];
+  const discord = require('../official-plugins/discord/lib/discord');
+  const plugin = require('../official-plugins/discord/index.js');
+  let live = false;
+  discord._setProbe({ read: function () { return Promise.resolve(live); } });
+  const focused = [];
+  const open = [{ id: 'w1', process: 'discord', title: 'Discord' }];
+  const ctx = { platform: {
+    name: 'linux',
+    windowList: function () { return Promise.resolve(open); },
+    deskWindows: function () { return Promise.resolve(open); },
+    windowAction: function (id, action) { focused.push(id + ':' + action); return Promise.resolve(); }
+  } };
+  try {
+    let st = await plugin.actions.discord({ command: 'stream' }, ctx);
+    assert.ok(asked.indexOf('TOGGLE_SCREENSHARE') >= 0);
+    assert.deepStrictEqual(focused, ['w1:focus']);
+    assert.match(st.message, /finestra di Discord/);
+    assert.strictEqual(st.voice.stream, false, 'not live until Discord really captures');
+
+    open.push({ id: 'w2', process: 'hearthstone.exe', title: 'Hearthstone' });
+    st = await plugin.actions.discord({ command: 'stream' }, ctx);
+    assert.match(st.message, /Giochi registrati/);
+
+    live = true;
+    st = await plugin.actions.discord({ command: 'stream' }, ctx);
+    assert.strictEqual(st.message, 'Condivisione fermata');
+    assert.strictEqual(focused.length, 2, 'stopping does not touch the windows');
+  } finally {
+    discord.stop();
+    process.env.XDG_RUNTIME_DIR = old;
+    await fake.close();
+  }
+});
+
+test('a refused Client Secret is reported once and not retried', { timeout: 30000, skip: WIN }, async function () {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-discord-secret-'));
+  const oldDir = process.env.XDG_RUNTIME_DIR;
+  const oldFetch = global.fetch;
+  process.env.XDG_RUNTIME_DIR = dir;
+  let calls = 0;
+  global.fetch = function () { calls++; return Promise.resolve({ ok: false, status: 401, json: function () { return Promise.resolve({ error: 'invalid_client' }); } }); };
+  const fake = fakeDiscord(path.join(dir, 'discord-ipc-0'));
+  await fake.listen();
+  secrets.writeJson(path.join(process.env.DOCK_DATA_DIR, 'discord.json'), {
+    clientId: '123456789012345678', clientSecret: 'old', accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() - 1000
+  });
+  delete require.cache[require.resolve('../official-plugins/discord/lib/discord')];
+  const discord = require('../official-plugins/discord/lib/discord');
+  try {
+    await discord.ensure(true);
+    assert.strictEqual(discord.state().status, 'unauthorized');
+    assert.match(discord.state().message, /Client Secret non valido/);
+    await discord.ensure(true);
+    await discord.ensure(true);
+    assert.strictEqual(calls, 1);
+  } finally {
+    global.fetch = oldFetch;
+    discord.stop();
+    process.env.XDG_RUNTIME_DIR = oldDir;
+    await fake.close();
   }
 });

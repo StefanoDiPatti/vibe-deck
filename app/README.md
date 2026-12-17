@@ -247,7 +247,11 @@ It uses the Discord app's local connection (the same one Stream Decks use): no b
 
 From the tablet: tap a server, then a channel to join it; tap a person in your room to open their menu: **volume for you** from 0 to 200% (slider, − and +, 50/100/150/200%) and **MUTE FOR ME**, like right-click in Discord (the others do not see it); **MIC** and **AUDIO** to mute or deafen yourself; **CAM** turns on the webcam; **LIVE** starts Go Live of the running game (one from the GAMES page, or any app with `"game": true`); **LEAVE** (hold) to leave the room.
 
-Webcam and Go Live use two undocumented Discord commands (`TOGGLE_VIDEO`, `TOGGLE_SCREENSHARE`) and one extra permission: if you had already connected the deck, press **Riautorizza** (re-authorize) in the panel. If Discord does not grant that permission, authorization goes on without it, and CAM and LIVE stay off. Without any setup MIC and AUDIO still work, through Discord's default shortcuts (Ctrl+Shift+M / Ctrl+Shift+D). Credentials live in `data/discord.json`, on this PC only.
+Webcam and Go Live use two undocumented Discord commands (`TOGGLE_VIDEO`, `TOGGLE_SCREENSHARE`) and one extra permission: if you had already connected the deck, press **Riautorizza** (re-authorize) in the panel. If Discord does not grant that permission, authorization goes on without it, and CAM and LIVE stay off. On **Linux** Discord cannot capture a game by itself: LIVE brings the Discord window to the front and you choose the window or screen to stream there. If a game Discord recognizes is running, Discord starts and immediately stops the stream without saying so (its own limit, outside Windows): turn off detection for that game in Discord > Settings > Registered Games and LIVE opens the picker again. The **IN LIVE** state is read from PipeWire (`pw-dump`), so it also follows a stream started from Discord.
+
+If you use the deck on several PCs with the same Discord application, paste the same Client Secret on all of them: every *Reset Secret* cancels the previous one.
+
+Without any setup MIC and AUDIO still work, through Discord's default shortcuts (Ctrl+Shift+M / Ctrl+Shift+D). Credentials live in `data/discord.json`, on this PC only.
 
 ## Incoming webhooks
 
