@@ -2,7 +2,16 @@
 
 $ErrorActionPreference = 'SilentlyContinue'
 $names = @('node.exe', 'powershell.exe', 'cmd.exe', 'wscript.exe')
-$marks = @('scripts', 'server', 'runtime', 'official-plugins') | ForEach-Object { (Join-Path $Root $_) + '\' }
+Add-Type -Namespace VibeDeck -Name Native -MemberDefinition @'
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetLongPathName(string path, System.Text.StringBuilder text, uint size);
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetShortPathName(string path, System.Text.StringBuilder text, uint size);
+'@
+$long = New-Object System.Text.StringBuilder 1024
+$short = New-Object System.Text.StringBuilder 1024
+[void][VibeDeck.Native]::GetLongPathName($Root, $long, 1024)
+[void][VibeDeck.Native]::GetShortPathName($Root, $short, 1024)
+$roots = @($Root, $long.ToString(), $short.ToString()) | Where-Object { $_ } | Select-Object -Unique
+$marks = foreach ($r in $roots) { foreach ($d in 'scripts', 'server', 'runtime', 'official-plugins') { $r.TrimEnd('\') + '\' + $d + '\' } }
 
 function Get-DeckProcesses {
   Get-CimInstance Win32_Process | Where-Object {

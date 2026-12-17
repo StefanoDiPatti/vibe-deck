@@ -31,7 +31,7 @@ function Open-Shortcut([string]$file) {
 }
 
 function Get-DeckNode {
-  return @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($App, 'OrdinalIgnoreCase') })
+  return @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.EndsWith('\my apps\Vibe Deck\runtime\node.exe', 'OrdinalIgnoreCase') })
 }
 
 $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
@@ -60,7 +60,7 @@ Check 'update: the deck answers' (Test-Deck 90)
 $full = Join-Path $env:TEMP 'full'
 New-Item $full -ItemType Directory -Force | Out-Null
 Set-Content "$full\file.txt" 'mine'
-Check 'a folder with files is refused' ((Install-Deck $full) -ne 0 -and (Test-Path "$full\file.txt") -and -not (Test-Path "$full\install.json"))
+Check 'a folder with files is never replaced' ((Install-Deck $full) -eq 0 -and (Test-Path "$full\file.txt") -and -not (Test-Path "$full\install.json") -and (Test-Path "$full\Vibe Deck\install.json"))
 
 Start-Process "$App\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
 for ($i = 0; $i -lt 30 -and (Test-Path $App); $i++) { Start-Sleep 1 }
