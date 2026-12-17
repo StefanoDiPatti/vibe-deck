@@ -1,10 +1,12 @@
 'use strict';
 const fs = require('fs');
 const http = require('http');
+const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { spawn } = require('child_process');
 const { tr } = require('../../../server/locale');
+const { homeFor } = require('../../../server/paths');
 
 function readEnvValue(root, name) {
   try {
@@ -49,7 +51,8 @@ class DockController extends EventEmitter {
   constructor(options) {
     super();
     this.root = options.root;
-    this.dataDir = options.dataDir || process.env.DOCK_DATA_DIR || path.join(options.root, 'data');
+    this.home = options.home || homeFor(options.root, process.env, process.platform, os.homedir());
+    this.dataDir = options.dataDir || process.env.DOCK_DATA_DIR || path.join(this.home, 'data');
     this.script = options.script || path.join(options.root, 'scripts', 'linux', 'vibe-deck.sh');
     this.runner = options.runner || new ShellRunner();
     this.probeFn = options.probe || this.healthProbe.bind(this);
@@ -61,7 +64,7 @@ class DockController extends EventEmitter {
 
   port() {
     if (process.env.DOCK_PORT) return process.env.DOCK_PORT;
-    const p = readEnvValue(this.root, 'PORT');
+    const p = readEnvValue(this.home, 'PORT');
     return /^\d+$/.test(p) ? p : '8787';
   }
 
@@ -70,7 +73,7 @@ class DockController extends EventEmitter {
   }
 
   dockUrl() {
-    const token = readEnvValue(this.root, 'DOCK_TOKEN');
+    const token = readEnvValue(this.home, 'DOCK_TOKEN');
     return 'http://127.0.0.1:' + this.port() + '/' + (token ? '?t=' + token : '');
   }
 
@@ -80,7 +83,7 @@ class DockController extends EventEmitter {
 
   tabletInfo() {
     const rt = readRuntime(this.dataDir);
-    const token = readEnvValue(this.root, 'DOCK_TOKEN');
+    const token = readEnvValue(this.home, 'DOCK_TOKEN');
     const lines = [];
     if (rt && rt.urls && rt.urls.length) {
       lines.push(tr('Apri sul tablet:', 'Open on the tablet:'));

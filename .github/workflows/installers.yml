@@ -1,0 +1,64 @@
+name: installers
+
+on:
+  pull_request:
+    paths:
+      - packaging/**
+      - app/scripts/**
+      - app/server/paths.js
+      - app/package.json
+      - app/package-lock.json
+      - .github/workflows/installers.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux }
+          - { os: windows-latest, target: windows }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inno Setup
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - run: node packaging/build.js ${{ matrix.target }} dist
+      - name: Try it on a clean Debian, without Node.js or curl
+        if: matrix.target == 'linux'
+        run: docker run --rm -v "$PWD:/work:ro" debian:12-slim bash /work/packaging/linux/smoke.sh "/work/$(ls dist/*.run)"
+      - name: Try it on Windows
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./packaging/windows/smoke.ps1 -Setup (Resolve-Path dist\*.exe).Path
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vibe-deck-${{ matrix.target }}
+          path: dist/
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --repo "${{ github.repository }}" --clobber

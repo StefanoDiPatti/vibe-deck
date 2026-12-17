@@ -53,6 +53,7 @@ function commentsIn(file, src) {
   }
   if (ext === '.ps1') return lineComments(src.replace(/^﻿/, ''), /^\s*(#|<#)|\s#\s|\/\/\s/);
   if (ext === '.sh' || ext === '.yml' || ext === '.yaml' || ['.gitignore', '.gitattributes', 'CODEOWNERS', '.env.example'].indexOf(base) >= 0) return lineComments(src, /^\s*#|\s#\s/);
+  if (ext === '.iss') return lineComments(src, /^\s*(;|\/\/|\{[^{#]|\(\*)/);
   if (ext === '.vbs') return lineComments(src, /^\s*'/);
   if (ext === '.bat' || ext === '.cmd') return lineComments(src, /^\s*@?(rem\b|::)/i);
   return [];

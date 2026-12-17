@@ -67,18 +67,37 @@ The full reference for every feature is in [`app/README.md`](app/README.md).
 ## Requirements
 
 - A PC with **Windows 10/11** or **Linux** (KDE Plasma recommended; GNOME works, without the SCREENS page).
-- **Node.js 18+**: if it is missing, the start script offers to install it.
 - A tablet or phone with any browser, even a very old one (the client is ES5).
 - PC and tablet on the **same network**.
 
-## Download
+## Ready-made installer (recommended)
+
+Download the file for your system from the [latest release](https://github.com/StefanoDiPatti/vibe-deck/releases/latest). Everything is inside, Node.js included.
+
+| System | File | How |
+|---|---|---|
+| Windows 10/11 (64-bit) | `VibeDeck-<version>-windows-x64.exe` | double-click it |
+| Linux (x86_64, glibc 2.28+) | `VibeDeck-<version>-linux-x64.run` | `bash VibeDeck-*-linux-x64.run` (or make it executable and double-click it) |
+
+The guided setup asks for the **folder**, the **menu entry**, the **desktop icon**, the **automatic start** at login and whether to open the **firewall** port for the tablet. It installs for your user only; the administrator password is needed just for the firewall.
+
+- **Windows SmartScreen** may say *"Windows protected your PC"*, because the file is not signed with a paid certificate: *More info* → *Run anyway*. To check the download, compare its SHA-256 with the `.sha256` file next to it.
+- **Updating**: run the installer of the new version. Pages, settings, access code and plugins stay.
+- **Your data** is outside the program folder: `%LOCALAPPDATA%\Vibe Deck` on Windows, `~/.local/share/vibe-deck` on Linux (`config/`, `data/`, `plugins/`, `.env`). Where this guide says `app/config` or `app/data`, look there.
+- **Coming from a source copy**: quit the old deck and copy `config/*.json`, `config/pages/`, `data/`, `plugins/` and `.env` from its `app/` folder to the data folder above.
+- **Uninstalling**: *Settings → Apps* on Windows; on Linux right-click the menu entry → *Uninstall Vibe Deck*, or run `uninstall.sh` in the program folder. It asks before deleting your data.
+- **Linux without questions**: `bash VibeDeck-*-linux-x64.run --yes` (`--help` lists the options). Music and volume use `playerctl` and `pactl`, see [Linux](#linux) for the optional programs.
+
+## From source
+
+You need **Node.js 18+** (if it is missing, the start script offers to install it).
 
 ```bash
 git clone https://github.com/StefanoDiPatti/vibe-deck.git
 cd vibe-deck/app
 ```
 
-(or download the ZIP of the [latest release](https://github.com/StefanoDiPatti/vibe-deck/releases/latest) and extract it; everything you need is in the `app/` folder).
+(or download the source ZIP of the [latest release](https://github.com/StefanoDiPatti/vibe-deck/releases/latest) and extract it; everything you need is in the `app/` folder).
 
 Just want a look? `npm run demo` (in `app/`, after `npm install`) starts a deck with **fake data** at
 `http://127.0.0.1:8790/?t=DEMO1234`, without touching your configuration.

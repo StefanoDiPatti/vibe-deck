@@ -28,6 +28,7 @@ breaking anything. The guide for people is in the [README](README.md), section *
 | `server/services/` | one file per feature (media, discord, mail, github, screens, mixer, claude...) |
 | `public/js/` | ES5 tablet client: `core.js` (`D`), `i18n.js` + `lang-en.js`, `icons.js`, `widgets.js`, `app.js` |
 | `public/css/dock.css` | tablet style; `public/css/themes/*.css` are GENERATED |
+| `../packaging/` | installers: `node packaging/build.js linux\|windows` (bundled Node.js in `node.json`), `smoke.*` install, update and uninstall them in CI. `install.json` in the program folder = installed copy: user files live in `paths.HOME_DIR`, never in `paths.ROOT` |
 | `control/` | PC control panel (modern browser, only from 127.0.0.1) |
 | `config/defaults/` | default configuration (in git): `pages/`, `apps/`, `commands/`, `dock.json`... |
 | `official-plugins/<id>/` | official plugins (in git), each with `plugin.json`: features outside the base (HOME, MUSIC, APPS) move here |

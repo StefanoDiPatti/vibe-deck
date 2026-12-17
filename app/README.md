@@ -24,6 +24,8 @@ The PC (Windows or Linux) runs a small Node.js server. The tablet or phone opens
 
 > Just want to see it? `npm run demo` starts a deck with **fake data** (music, PC, TODO, sessions) at `http://127.0.0.1:8790/?t=DEMO1234`, without reading your configuration or your `.env`.
 
+The easiest way is the [ready-made installer](../README.md#ready-made-installer-recommended) for Windows or Linux: it includes Node.js, and keeps `config/`, `data/`, `plugins/` and `.env` in `%LOCALAPPDATA%\Vibe Deck` or `~/.local/share/vibe-deck`. The rest of this section is for a source copy.
+
 **Windows:** double-click `start.bat` (or the "Vibe Deck" shortcut on the desktop).
 **Linux:** `./start.sh` (or `bash start.sh`).
 
@@ -651,7 +653,7 @@ The first command adds the desktop icon and the app menu entry, the second (opti
 - **Double-click** the icon: starts the deck if it is off and opens the control panel.
 - **Right-click**: start without opening the panel, restart, stop, open the log (`data/dock.log`).
 - It also works with a deck started from a terminal: stop closes that one too.
-- From a terminal: `scripts/linux/vibe-deck.sh status|start|stop|restart|panel|tray|log`; `uninstall` removes the icon, menu entry and autostart. `DOCK_DATA_DIR` and `DOCK_PORT` change the data folder and port (for testing).
+- From a terminal: `scripts/linux/vibe-deck.sh status|start|stop|restart|panel|tray|log`; `uninstall` removes the icon, menu entry and autostart. `DOCK_DATA_DIR` and `DOCK_PORT` change the data folder and port, `DOCK_HOME` moves configuration, data, plugins and `.env` together (for testing).
 
 **Tray icon (Linux).** Whenever the deck is started from the desktop icon, `start` or `panel`, an icon of four squares (blue = running, grey = stopped) appears in the system tray, with the same menu as on Windows: control panel (also a click on the icon), open the deck on this PC, address and code for the tablet (copied to the clipboard and shown in a dialog), open the log, open the folder, restart, quit (stops the deck and removes the icon). Starting it again just opens the panel. It talks to the desktop through the StatusNotifierItem protocol, so it works on KDE Plasma, XFCE, Cinnamon, LXQt and GNOME with the AppIndicator extension; it needs no extra package (a small D-Bus client is included in `scripts/linux/tray/`). Without a tray on the desktop the deck keeps running in the background as before. `DOCK_NO_TRAY=1` turns the icon off.
 
