@@ -8,11 +8,12 @@ const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
 const { tr } = require('../server/locale');
+const paths = require('../server/paths');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = paths.ROOT;
 const IS_WIN = process.platform === 'win32';
 const ARGS = process.argv.slice(2);
-const SETUP_FILE = path.join(ROOT, '.dock-setup.json');
+const SETUP_FILE = path.join(paths.HOME_DIR, '.dock-setup.json');
 const STAMP = path.join(ROOT, 'node_modules', '.dock-install-stamp');
 const SERVICE = ARGS.indexOf('--service') >= 0;
 const PREPARE = ARGS.indexOf('--prepare') >= 0 || ARGS.indexOf('--no-server') >= 0;
@@ -48,6 +49,7 @@ function installArgs(hasLock, devInstalled) {
 }
 
 function installDeps() {
+  if (paths.INSTALLED) return;
   const want = depsHash();
   const have = fs.existsSync(STAMP) ? fs.readFileSync(STAMP, 'utf8').trim() : '';
   if (have === want && fs.existsSync(path.join(ROOT, 'node_modules', 'express'))) return;
@@ -73,9 +75,10 @@ function randomToken() {
 }
 
 function ensureEnv() {
-  const envFile = path.join(ROOT, '.env');
+  const envFile = paths.ENV_FILE;
   if (fs.existsSync(envFile)) return false;
-  const example = path.join(ROOT, '.env.example');
+  fs.mkdirSync(paths.HOME_DIR, { recursive: true });
+  const example = paths.ENV_EXAMPLE;
   let text = fs.existsSync(example) ? fs.readFileSync(example, 'utf8') : 'PORT=8787\nDOCK_TOKEN=\n';
   text = text.replace(/^DOCK_TOKEN=.*$/m, 'DOCK_TOKEN=' + randomToken());
   fs.writeFileSync(envFile, text);
@@ -89,13 +92,12 @@ function ensureConfig() {
   if (copied.length) say(tr('Configurazione creata in config/: ', 'Configuration created in config/: ') + copied.join(', '));
   const updated = config.upgradeUserConfig();
   if (updated.length) say(tr('Configurazione aggiornata alla nuova versione: ', 'Configuration updated to the new version: ') + updated.join(', ') + tr(' (non erano stati modificati)', ' (they had not been changed)'));
-  const dataDir = path.join(ROOT, 'data');
-  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir);
+  fs.mkdirSync(paths.DATA_DIR, { recursive: true });
 }
 
 function readEnvPort() {
   try {
-    const m = /^PORT=(\d+)/m.exec(fs.readFileSync(path.join(ROOT, '.env'), 'utf8'));
+    const m = /^PORT=(\d+)/m.exec(fs.readFileSync(paths.ENV_FILE, 'utf8'));
     if (m) return parseInt(m[1], 10);
   } catch (e) { }
   return 8787;
@@ -178,7 +180,7 @@ const linuxSetup = {
 async function firstRunSetup(force) {
   const done = fs.existsSync(SETUP_FILE);
   if (done && !force) return;
-  if (SERVICE) return;
+  if (SERVICE || paths.INSTALLED) return;
   if (!process.stdin.isTTY) {
     say(tr('Avvio non interattivo: salto le domande del primo avvio (rilancia con --setup).', 'Non-interactive start: skipping the first-run questions (run again with --setup).'));
     return;

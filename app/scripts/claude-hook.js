@@ -4,7 +4,7 @@ const path = require('path');
 const http = require('http');
 
 const kind = process.argv[2] || '';
-const dataDir = process.env.DOCK_DATA_DIR || path.join(__dirname, '..', 'data');
+const dataDir = require('../server/paths').DATA_DIR;
 
 function readJson(name) {
   try { return JSON.parse(fs.readFileSync(path.join(dataDir, name), 'utf8')); } catch (e) { return null; }

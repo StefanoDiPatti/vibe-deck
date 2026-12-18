@@ -2,7 +2,10 @@
 set -u
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
-DATA="${DOCK_DATA_DIR:-$ROOT/data}"
+if [ -n "${DOCK_HOME:-}" ]; then HOME_DIR="$DOCK_HOME"
+elif [ -f "$ROOT/install.json" ]; then HOME_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/vibe-deck"
+else HOME_DIR="$ROOT"; fi
+DATA="${DOCK_DATA_DIR:-$HOME_DIR/data}"
 LOG="$DATA/dock.log"
 PIDFILE="$DATA/dock.pid"
 SELF="$ROOT/scripts/linux/vibe-deck.sh"
@@ -15,7 +18,7 @@ T() { case "${DOCK_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in it*) printf '
 port() {
   if [ -n "${DOCK_PORT:-}" ]; then echo "$DOCK_PORT"; return; fi
   local p
-  p="$(grep -E '^[[:space:]]*PORT[[:space:]]*=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]"'"'")"
+  p="$(grep -E '^[[:space:]]*PORT[[:space:]]*=' "$HOME_DIR/.env" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]"'"'")"
   echo "${p:-8787}"
 }
 PORT="$(port)"
@@ -29,9 +32,18 @@ say() {
   fi
 }
 
-running() { curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q '^200$'; }
+running() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q '^200$'
+    return
+  fi
+  local node
+  node="$(node_bin)" || return 1
+  "$node" -e 'require("http").get({ host: "127.0.0.1", port: process.argv[1], path: "/api/health", timeout: 2000 }, function (r) { process.exit(r.statusCode === 200 ? 0 : 1); }).on("timeout", function () { process.exit(1); }).on("error", function () { process.exit(1); })' "$PORT" 2>/dev/null
+}
 
 node_bin() {
+  if [ -x "$ROOT/runtime/node" ]; then echo "$ROOT/runtime/node"; return; fi
   if command -v node >/dev/null 2>&1; then command -v node; return; fi
   for n in /usr/bin/node /usr/local/bin/node "$HOME"/.nvm/versions/node/*/bin/node; do [ -x "$n" ] && { echo "$n"; return; }; done
   return 1
@@ -73,6 +85,14 @@ stop() {
 
 open_url() { xdg-open "$1" >/dev/null 2>&1 & }
 
+tray_stop() {
+  local pid
+  for pid in $(pgrep -f "scripts/linux/tray.js" 2>/dev/null); do
+    [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$ROOT" ] && kill "$pid" 2>/dev/null
+  done
+  return 0
+}
+
 tray_running() { pgrep -f "scripts/linux/tray.js" >/dev/null 2>&1; }
 
 tray_start() {
@@ -99,7 +119,7 @@ Terminal=false
 Categories=Utility;
 StartupNotify=false
 Keywords=stream;deck;tablet;dock;
-Actions=start;restart;stop;log;
+Actions=start;restart;stop;log;$([ -f "$ROOT/install.json" ] && echo "remove;")
 $2
 [Desktop Action start]
 Name=$(T 'Avvia senza aprire il pannello' 'Start without opening the panel')
@@ -116,6 +136,12 @@ Exec="$SELF" stop
 [Desktop Action log]
 Name=$(T 'Apri il log' 'Open the log')
 Exec="$SELF" log
+EOF
+  [ -f "$ROOT/install.json" ] && cat >> "$1" <<EOF
+
+[Desktop Action remove]
+Name=$(T 'Disinstalla Vibe Deck' 'Uninstall Vibe Deck')
+Exec="$ROOT/uninstall.sh"
 EOF
   chmod +x "$1"
   command -v gio >/dev/null 2>&1 && gio set "$1" metadata::trusted true 2>/dev/null
@@ -147,6 +173,7 @@ case "${1:-panel}" in
   panel|"")  start && { tray_start; open_url "$PANEL"; } ;;
   start)     start && tray_start && say "$(T "Dock avviata (porta $PORT)." "Vibe Deck started (port $PORT).")" ;;
   tray)      tray_start ;;
+  quit)      tray_stop; stop >/dev/null ;;
   stop)      stop ;;
   restart)   stop >/dev/null; start && say "$(T "Dock riavviata." "Vibe Deck restarted.")" ;;
   log)       mkdir -p "$DATA"; touch "$LOG"; open_url "$LOG" ;;

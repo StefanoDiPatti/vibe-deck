@@ -62,7 +62,8 @@ function write(data) {
 }
 
 function commandFor(kind) {
-  return 'node "' + path.join(paths.ROOT, 'scripts', MARK).replace(/\\/g, '/') + '" ' + kind;
+  const node = paths.INSTALLED ? '"' + process.execPath.replace(/\\/g, '/') + '"' : 'node';
+  return node + ' "' + path.join(paths.ROOT, 'scripts', MARK).replace(/\\/g, '/') + '" ' + kind;
 }
 
 function isOurs(group) {

@@ -8,7 +8,7 @@ const log = require('./log');
 
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
 
-function baseDir() { return process.env.DOCK_PLUGINS_DIR || path.join(paths.ROOT, 'plugins'); }
+function baseDir() { return process.env.DOCK_PLUGINS_DIR || paths.PLUGINS_DIR; }
 function officialDir() { return process.env.DOCK_OFFICIAL_PLUGINS_DIR || path.join(paths.ROOT, 'official-plugins'); }
 
 const TYPES = ['plugin', 'pack'];

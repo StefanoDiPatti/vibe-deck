@@ -27,7 +27,7 @@ class TrayApp {
       { key: 'open', label: tr('Apri la dock su questo PC', 'Open the deck on this PC'), onClick: function () { self.desktop.open(self.dock.dockUrl()); } },
       { key: 'info', label: tr('Indirizzo e codice per il tablet...', 'Address and code for the tablet...'), onClick: function () { self.showInfo(); } },
       { key: 'log', label: tr('Apri il log', 'Open the log'), onClick: function () { self.desktop.open(self.dock.logFile()); } },
-      { key: 'folder', label: tr('Apri la cartella della dock', 'Open the deck folder'), onClick: function () { self.desktop.open(self.root); } },
+      { key: 'folder', label: tr('Apri la cartella della dock', 'Open the deck folder'), onClick: function () { self.desktop.open(self.dock.home || self.root); } },
       SEPARATOR,
       { key: 'restart', label: tr('Riavvia', 'Restart'), onClick: function () { self.dock.restart(); } },
       { key: 'quit', label: tr('Chiudi Vibe Deck', 'Quit Vibe Deck'), onClick: function () { self.quit(); } }

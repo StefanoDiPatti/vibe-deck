@@ -5,7 +5,10 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$DataDir = Join-Path $Root 'data'
+$HomeDir = $Root
+if ($env:DOCK_HOME) { $HomeDir = $env:DOCK_HOME }
+elseif (Test-Path (Join-Path $Root 'install.json')) { $HomeDir = Join-Path $env:LOCALAPPDATA 'Vibe Deck' }
+$DataDir = Join-Path $HomeDir 'data'
 $Log = Join-Path $DataDir 'dock.log'
 $Runtime = Join-Path $DataDir 'runtime.json'
 
@@ -21,7 +24,7 @@ function Show-Message([string]$text, [string]$icon = 'Information') {
 }
 
 function Get-PortQuick {
-  $envFile = Join-Path $Root '.env'
+  $envFile = Join-Path $HomeDir '.env'
   if (Test-Path $envFile) {
     foreach ($line in Get-Content $envFile) { if ($line -match '^\s*PORT\s*=\s*(\d+)') { return $Matches[1] } }
   }
@@ -35,18 +38,21 @@ if (-not $mutex.WaitOne(0)) {
   exit 0
 }
 
-$node = Get-Command node.exe -ErrorAction SilentlyContinue
+$node = Join-Path $Root 'runtime\node.exe'
+if (-not (Test-Path $node)) {
+  $found = Get-Command node.exe -ErrorAction SilentlyContinue
+  $node = if ($found) { $found.Source } else { '' }
+}
 if (-not $node) {
   Show-Message (T 'Node.js non trovato. Avvia start.bat dalla cartella del progetto per installarlo.' 'Node.js not found. Run start.bat from the project folder to install it.') 'Error'
   exit 1
 }
-$node = $node.Source
 
-if (-not (Test-Path $DataDir)) { [void](New-Item -ItemType Directory -Path $DataDir) }
+if (-not (Test-Path $DataDir)) { [void](New-Item -ItemType Directory -Force -Path $DataDir) }
 if ((Test-Path $Log) -and (Get-Item $Log).Length -gt 2MB) { Move-Item $Log "$Log.1" -Force }
 
 function Read-EnvValue([string]$name) {
-  $envFile = Join-Path $Root '.env'
+  $envFile = Join-Path $HomeDir '.env'
   if (-not (Test-Path $envFile)) { return '' }
   foreach ($line in Get-Content $envFile) {
     if ($line -match "^\s*$name\s*=\s*(.*)$") { return $Matches[1].Trim().Trim('"').Trim("'") }
@@ -153,7 +159,7 @@ $logItem = $menu.Items.Add((T 'Apri il log' 'Open the log'))
 $logItem.Add_Click({ if (Test-Path $Log) { Start-Process notepad.exe -ArgumentList ('"' + $Log + '"') } })
 
 $folderItem = $menu.Items.Add((T 'Apri la cartella della dock' 'Open the deck folder'))
-$folderItem.Add_Click({ Start-Process explorer.exe -ArgumentList ('"' + $Root + '"') })
+$folderItem.Add_Click({ Start-Process explorer.exe -ArgumentList ('"' + $HomeDir + '"') })
 
 [void]$menu.Items.Add('-')
 $restartItem = $menu.Items.Add((T 'Riavvia' 'Restart'))
