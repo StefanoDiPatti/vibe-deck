@@ -84,6 +84,8 @@ function spareAddresses() {
   return spareCache.list;
 }
 
+function refreshSpare() { spareCache = { at: 0, list: [] }; }
+
 function addresses(port) {
   const seen = {};
   return lanAddresses().concat(spareAddresses()).filter(function (ip) {
@@ -93,4 +95,4 @@ function addresses(port) {
   }).map(function (ip) { return { url: 'http://' + ip.address + ':' + port, kind: ip.kind }; });
 }
 
-module.exports = { lanAddresses: lanAddresses, addresses: addresses, kindOf: kindOf, links: links, svg: svg, terminal: terminal };
+module.exports = { lanAddresses: lanAddresses, addresses: addresses, refreshSpare: refreshSpare, kindOf: kindOf, links: links, svg: svg, terminal: terminal };
