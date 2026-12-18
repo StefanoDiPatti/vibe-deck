@@ -85,6 +85,8 @@
   I18n.add({
     'Manca l\'autorizzazione': 'Authorization missing',
     'Go Live avviato': 'Go Live started',
+    'Scegli cosa trasmettere nella finestra di Discord sul PC': 'Choose what to stream in the Discord window on the PC',
+    'Scegli cosa trasmettere sul PC. Non si apre niente? In Discord > Impostazioni > Giochi registrati spegni il rilevamento del gioco': 'Choose what to stream on the PC. Nothing opens? In Discord > Settings > Registered Games turn off detection for the game',
     'non configurato': 'not configured',
     'dal pannello di controllo sul PC': 'from the control panel on the PC'
   });

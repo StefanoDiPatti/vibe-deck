@@ -13,6 +13,7 @@
   ],
   "engine": ">=2.1.1",
   "permissions": {
+    "exec": true,
     "local": [
       "discord-ipc"
     ],

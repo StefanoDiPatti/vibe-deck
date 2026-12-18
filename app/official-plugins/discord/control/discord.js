@@ -38,9 +38,13 @@
         '<div class="me">' + (d.user && d.user.avatar ? '<img alt="" src="' + esc(d.user.avatar) + '">' : '') +
         '<div><div class="who">' + esc(d.user ? d.user.name : '') + '</div><div class="hint">Il tablet può vedere i tuoi server e gestire la voce' + (d.media ? ', la webcam e il Go Live.' : '.') + '</div></div></div>' +
         (d.media ? '' : '<div class="err-box warn-box">Per i pulsanti <b>CAM</b> e <b>LIVE</b> serve un permesso in più: premi <b>Riautorizza</b> e conferma su Discord.</div>') +
+        (d.authError ? '<div class="err-box warn-box">' + esc(d.authError) + '</div>' : '') +
+        (d.linux ? '<p class="hint"><b>LIVE su Linux</b>: si apre la finestra di Discord e scegli lì cosa trasmettere. Se non si apre niente c\'è un gioco riconosciuto da Discord: spegni il suo rilevamento in <b>Impostazioni &gt; Giochi registrati</b>.</p>' : '') +
         '<div class="row-actions">' +
           (d.media ? '' : '<button class="btn discord" id="dc-reauth" type="button">Riautorizza</button>') +
+          (d.authError ? '<button class="btn ghost" id="dc-edit" type="button">Cambia credenziali</button>' : '') +
           '<button class="btn ghost" id="dc-logout" type="button">Scollega</button></div>';
+      if ($('dc-edit')) $('dc-edit').onclick = () => { editing = true; renderDiscord(); };
       if ($('dc-reauth')) $('dc-reauth').onclick = () => run('/api/control/discord/authorize');
       $('dc-logout').onclick = async () => {
         if (!confirm('Scollegare Discord dalla dock?')) return;
