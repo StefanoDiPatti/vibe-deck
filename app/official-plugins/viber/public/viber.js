@@ -8,9 +8,16 @@
     'pannello a schermo intero': 'full-screen panel', 'tutte le schede': 'all tabs', 'ti aspetta': 'waiting for you',
     'nessun agente': 'no agents', 'Viber non è aperto': 'Viber is not open',
     'Nessun progetto aperto in Viber': 'No project open in Viber',
-    'Nessuna task aperta in questo progetto': 'No open task in this project', 'collegamento…': 'connecting…',
+    'Nessuna task aperta in questo progetto': 'No open task in this project',
+    'IN CORSO': 'IN PROGRESS', 'APERTA': 'OPEN', 'FINITA': 'FINISHED', 'collegamento…': 'connecting…',
     '· collegamento…': '· connecting…', 'SUL PC': 'ON PC', 'Aperto in Viber sul PC': 'Opened in Viber on the PC'
   });
+  var TaskLook = {
+    doing: { cls: ' doing', chip: 'IN CORSO' },
+    open: { cls: '', chip: 'APERTA' },
+    finished: { cls: ' finished', chip: 'FINITA' }
+  };
+  var StepIcon = { done: 'check', in_progress: 'play', open: 'flag' };
   var VbSelection = (function () {
     var KEY = 'viber:project';
     var current = D.store.get(KEY, '') || '';
@@ -41,7 +48,7 @@
       '<div class="vb-col vb-colt"><div class="vb-h">TASK<span class="vb-tsub"></span></div><div class="vb-tasks scroll"></div></div>';
     function q(c) { return root.querySelector('.' + c); }
     var sub = q('vb-sub'), projEl = q('vb-projs'), tasksEl = q('vb-tasks'), tsub = q('vb-tsub');
-    var st = null, alive = true, busy = false, lastTasks = '', lastProjs = '', projList = null;
+    var st = null, alive = true, busy = false, lastTasks = '', lastProjs = '', projList = null, pcProject = null;
 
     function paintButtons() {
       var open = st && st.online && st.open ? ',' + st.open.join(',') + ',' : null;
@@ -59,11 +66,26 @@
       if (!st.online) { sub.innerHTML = ' · <b class="err">' + D.esc(st.message || 'Viber non è aperto') + '</b>'; return; }
       sub.innerHTML = '';
     }
+    function followPc(project) {
+      if (project === undefined || project === pcProject) return;
+      var moved = pcProject !== null && !!project;
+      pcProject = project;
+      if (!moved) return;
+      lastProjs = '';
+      loadProjects();
+      if (VbSelection.get()) { VbSelection.set(''); return; }
+      lastTasks = '';
+      loadTasks();
+    }
+    function setState(d) {
+      st = d;
+      renderState();
+      if (st.online) followPc(st.project || '');
+    }
     function loadState() {
       D.api.get('/api/plugins/viber/state', function (err, d) {
         if (!alive) return;
-        st = err ? { online: false, message: err.message } : d;
-        renderState();
+        setState(err ? { online: false, message: err.message } : d);
       });
     }
     function selectedPath(list) {
@@ -89,7 +111,7 @@
       for (var i = 0; i < d.projects.length; i++) {
         var p = d.projects[i], what = VB_STATES[p.state] || '';
         h += '<div class="vb-pr st-' + p.state + (p.path === shown ? ' on' : '') + '" data-path="' + D.esc(p.path) + '"><i class="vb-dot"></i>' +
-          '<div class="vb-pname notr">' + (p.active && many ? '<span class="vb-pc">SUL PC</span>' : '') + D.esc(p.name) + '</div>' +
+          '<div class="vb-pname">' + (p.active && many ? '<span class="vb-pc">SUL PC</span>' : '') + '<span class="notr">' + D.esc(p.name) + '</span></div>' +
           '<div class="vb-pmeta">' + (what ? '<b>' + what + '</b>' : '') + (p.title ? '<span class="notr">' + D.esc(p.title) + '</span>' : D.esc(p.agents ? '' : 'nessun agente')) + '</div></div>';
       }
       projEl.innerHTML = h || '<div class="empty">Nessun progetto aperto in Viber</div>';
@@ -113,12 +135,13 @@
         D.setText(tsub, d.project ? ' · ' + d.project : '');
         var h = '';
         for (var i = 0; i < d.tasks.length; i++) {
-          var t = d.tasks[i], doing = t.status === 'in_progress';
-          h += '<div class="vb-task' + (doing ? ' doing' : '') + '"><div class="vb-ttext notr">' + D.esc(t.text) + '</div>' +
-            '<div class="vb-tmeta"><span class="vb-chip">' + (doing ? 'IN CORSO' : 'APERTA') + '</span>' + (t.branch ? D.esc(t.branch) : '') + '</div>';
+          var t = d.tasks[i], look = TaskLook[t.state] || TaskLook[t.status === 'in_progress' ? 'doing' : 'open'];
+          h += '<div class="vb-task' + look.cls + '"><div class="vb-ttext notr">' + D.esc(t.text) + '</div>' +
+            '<div class="vb-tmeta"><span class="vb-chip">' + look.chip + '</span>' + (t.total ? '<span class="vb-count">' + t.done + '/' + t.total + '</span>' : '') +
+            (t.branch ? '<span class="notr">' + D.esc(t.branch) + '</span>' : '') + '</div>';
           for (var k = 0; k < t.steps.length; k++) {
             var s = t.steps[k];
-            h += '<div class="vb-step ' + s.status + '">' + Icons.html(s.status === 'done' ? 'check' : s.status === 'in_progress' ? 'play' : 'flag') + '<span class="notr">' + D.esc(s.text) + '</span></div>';
+            h += '<div class="vb-step ' + s.status + '">' + Icons.html(StepIcon[s.status] || 'flag') + '<span class="notr">' + D.esc(s.text) + '</span></div>';
           }
           h += '</div>';
         }
@@ -172,7 +195,7 @@
       event: function (name, d) {
         if (name !== 'viber' || !d) return;
         if (d.projects) { renderProjects(d); lastTasks = ''; loadState(); loadTasks(); return; }
-        if (d.online !== undefined) { st = d; renderState(); }
+        if (d.online !== undefined) setState(d);
       },
       destroy: function () { alive = false; unsubscribe(); D.stop(fast); D.stop(mid); D.stop(slow); }
     };
